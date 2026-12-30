@@ -150,7 +150,7 @@ const T_ZH = {
   apply: "套用版式", addP: "+格子", delP: "−格子", addT: "＋添加气泡",
   snap: "吸附", grid: "网格", gutter: "间距", json: "JSON",
   advanced: "高级",
-  advancedHint: "显示或隐藏布局JSON原文（一般不用改）",
+  advancedHint: "显示或隐藏更多编辑工具",
   check: "检查/提示词",
   checkHint: "检查越界/重叠/过长，并查看/复制最终提示词（只读，不修改内容）",
   shot: "景别",
@@ -158,7 +158,7 @@ const T_ZH = {
   exportLayout: "导出布局",
   importLayout: "导入布局",
   layoutIOHint: "导出 / 导入 layout_json 文件（导入可撤销）",
-  empty: "layout_json 不是合法 JSON — 点「高级」修复。",
+  empty: "layout_json 无效，请导入有效的布局文件。",
   hint: "点选格子。拖动移动；拖角改大小。一格可多个气泡（编号=阅读顺序）。静音格可 0 气泡。可用撤销/重做（Ctrl+Z / Ctrl+Y）。",
   panel: "第", geom: "几何", action: "动作", chars: "角色", order: "阅读顺序",
   x: "左X", y: "上Y", w: "宽W", h: "高H",
@@ -177,7 +177,7 @@ const T_EN = {
   apply: "Apply preset", addP: "+ Panel", delP: "− Panel", addT: "+ Add bubble",
   snap: "Snap", grid: "Grid", gutter: "Gutter", json: "JSON",
   advanced: "Advanced",
-  advancedHint: "show/hide the raw layout JSON",
+  advancedHint: "Show or hide additional editor tools",
   check: "Check / prompt",
   checkHint: "Check bounds/overlap/length and view/copy the final prompt (read-only)",
   shot: "Shot",
@@ -185,7 +185,7 @@ const T_EN = {
   exportLayout: "Export layout",
   importLayout: "Import layout",
   layoutIOHint: "Export / import the layout_json file (import is undoable)",
-  empty: "layout_json is not valid JSON — fix it in the JSON box.",
+  empty: "layout_json is invalid. Import a valid layout file.",
   hint: "Click a panel to select it. Drag to move; drag a corner to resize. Each panel can contain multiple bubbles (numbered in reading order). Silent panels may have no bubbles. Undo/Redo: Ctrl+Z / Ctrl+Y.",
   panel: "Panel", geom: "geometry", action: "scene", chars: "characters", order: "reading order",
   x: "X", y: "Y", w: "W", h: "H",
@@ -821,7 +821,7 @@ function setup(node, opts = {}) {
   const ww = () => node.widgets.find(w => w.name === "width")?.value || 896;
   const hw = () => node.widgets.find(w => w.name === "height")?.value || 1280;
   const scriptW = () => node.widgets?.find(w => w.name === "script");
-  let L = null, sel = -1, selT = -1, lastStr = null, drag = null, showJson = false;
+  let L = null, sel = -1, selT = -1, lastStr = null, drag = null, advancedOpen = false;
   let selectedBubbleId = null;
   const setSel = (i, opts = {}) => {
     sel = i;
@@ -980,6 +980,9 @@ function setup(node, opts = {}) {
   root.className = "moss-layout-editor";
   root.style.cssText = "display:flex;flex-direction:column;gap:4px;font:12px sans-serif;color:#ddd;width:100%;max-width:100%;min-width:0;height:100%;box-sizing:border-box;overflow-x:hidden;overflow-y:auto";
   const bar = document.createElement("div"); bar.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;align-items:center;width:100%;max-width:100%;box-sizing:border-box";
+  const advancedBar = document.createElement("div");
+  advancedBar.style.cssText = "display:flex;flex-wrap:wrap;gap:4px;align-items:center;width:100%;max-width:100%;box-sizing:border-box;padding:4px;background:#1a1e26;border:1px solid #3a4652;border-radius:4px";
+  advancedBar.hidden = true;
   const mk = (tag, props = {}, style = "") => { const e = document.createElement(tag); Object.assign(e, props); e.style.cssText = "background:#222;color:#ddd;border:1px solid #555;border-radius:3px;padding:1px 4px;font-size:12px;" + style; return e; };
   const presetNames = zh ? PRESET_NAMES_ZH : PRESET_NAMES_EN;
   const presetSel = mk("select"); presetNames.forEach(n => presetSel.add(new Option(n, n)));
@@ -1009,7 +1012,7 @@ function setup(node, opts = {}) {
   const snapCb = mk("input", { type: "checkbox" }, "width:auto");
   const gridIn = mk("input", { type: "number", min: 1, max: 128, title: "grid px" }, "width:44px");
   const gutIn = mk("input", { type: "number", min: 0, max: 128, title: "gutter px" }, "width:44px");
-  const bJson = mk("button", { textContent: T.advanced + "▼", title: T.advancedHint });
+  const bAdvanced = mk("button", { textContent: T.advanced + " ▼", title: T.advancedHint });
   const bCheck = mk("button", { textContent: T.check, title: T.checkHint });
   const bExport = mk("button", { textContent: T.exportLayout, title: T.layoutIOHint });
   const bImport = mk("button", { textContent: T.importLayout, title: T.layoutIOHint });
@@ -1032,9 +1035,9 @@ function setup(node, opts = {}) {
   if (!isCnScriptNode) { bCheck.onclick = () => { void openLayoutPreview(); }; bar.append(bCheck); }
   bExport.onclick = downloadLayoutFile;
   bImport.onclick = importLayoutFile;
-  bar.append(bExport, bImport);
-  bar.append(bJson);
-  if (zh || scriptW()) bar.append(bScript);
+  advancedBar.append(bExport, bImport);
+  if (zh || scriptW()) advancedBar.append(bScript);
+  bar.append(bAdvanced);
   const cv = document.createElement("canvas"); cv.style.cssText = "background:#555;cursor:crosshair;align-self:center;flex:0 0 auto;max-width:100%;height:auto;touch-action:none";
   const form = document.createElement("div"); form.style.cssText = "overflow:auto;flex:1 1 auto;min-height:80px;max-width:100%;border-top:1px solid #444;padding-top:3px;box-sizing:border-box";
   const scriptPane = document.createElement("div");
@@ -1139,7 +1142,7 @@ function setup(node, opts = {}) {
     }
   };
   syncPageInputs();
-  root.append(bar, pageBox, scriptPane, cv, form);
+  root.append(bar, advancedBar, pageBox, scriptPane, cv, form);
   const ctx = cv.getContext("2d");
 
   // ComfyUI often passes a tiny width into DOMWidget.computeSize (~200px).
@@ -1194,7 +1197,6 @@ function setup(node, opts = {}) {
         page_story: "Page-wide story", page_caption: "Page-wide background", layout_json: "Layout JSON" };
   for (const w of node.widgets || []) if (widgetLabels[w.name]) w.label = widgetLabels[w.name];
 
-  const ADV_WIDGETS = ["layout_json"];
   const setWidgetHidden = (w, hidden) => {
     if (!w) return;
     if (hidden) {
@@ -1207,18 +1209,9 @@ function setup(node, opts = {}) {
       if (w.element) w.element.style.display = "";
     }
   };
-  const setJsonVisible = v => {
-    showJson = v;
-    for (const name of ADV_WIDGETS) {
-      const w = name === "layout_json" ? jw : node.widgets?.find(x => x.name === name);
-      setWidgetHidden(w, !v);
-    }
-    if (bAdvanced) bAdvanced.textContent = T.advanced + (v ? "▲" : "▼");
-    ensureSize();
-    node.setSize([Math.max(node.size[0], MIN_W), Math.max(node.computeSize()[1], MIN_H)]);
-    app.graph?.setDirtyCanvas(true, true);
-  };
-
+  // The raw layout JSON is an internal serialized field, not an Advanced-panel control.
+  // Advanced reveals editor tools below the toolbar; it never exposes schema metadata.
+  
   // The three page-level strings are edited in the labeled 整页设置 block above.
   // Hide the native widgets so the same field is not shown twice on the node; the
   // values still serialize and still reach the backend (widgets are hidden, not removed).
@@ -1274,7 +1267,7 @@ function setup(node, opts = {}) {
     f.onchange=()=>{if(!L)return;snapshot();L.inset_options??={};L.inset_options[key]=Math.max(min,Math.min(max,Math.round(Number(f.value)||0)));f.value=L.inset_options[key];save();refreshHistBtns();draw()};
     advanced.append(lab(name),f);return f;
   });
-  if(!isCnScriptNode)bar.append(enlarge,advanced);
+  if(!isCnScriptNode)advancedBar.append(enlarge,advanced);
   let scale = 0.3;
   const fit = () => {
     const W = ww(), H = hw();
@@ -1889,7 +1882,15 @@ function setup(node, opts = {}) {
   gutIn.onchange = () => { if (L) { snapshot(); L.gutter = Math.max(0, Number(gutIn.value) || 0); save(); refreshHistBtns(); } };
   bUndo.onclick = () => undoLayout();
   bRedo.onclick = () => redoLayout();
-  bJson.onclick = () => setJsonVisible(!showJson);
+  bAdvanced.onclick = () => {
+    advancedOpen = !advancedOpen;
+    advancedBar.hidden = !advancedOpen;
+    bAdvanced.textContent = T.advanced + (advancedOpen ? " ▲" : " ▼");
+    ensureSize();
+    fit();
+    draw();
+    app.graph?.setDirtyCanvas(true, true);
+  };
   bScript.onclick = () => {
     if (!L) return;
     const parsed = parseChineseScript(readScriptText());
@@ -1927,7 +1928,10 @@ function setup(node, opts = {}) {
     draw();
   };
   seedIfEmpty();
-  sync(); setJsonVisible(false);
+  setWidgetHidden(jw, true);
+  advancedBar.hidden = !advancedOpen;
+  bAdvanced.textContent = T.advanced + " ▼";
+  sync();
   ensureSize();
   // Re-fit after layout so clientWidth is real (avoids first-paint stamp size).
   requestAnimationFrame(() => { ensureSize(); applyVueNodeMinWidth(); fit(); draw(); });

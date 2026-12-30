@@ -1211,7 +1211,7 @@ function setup(node, opts = {}) {
   tools.append(btn('Load reference',()=>picker.click()),picker,label,opacity,
     btn('Clear reference',()=>{serial++;ref?.close();ref=null;draw()}),btn('Fit to window',fitView),
     lab('Scroll: zoom · Middle mouse: pan · Shift: disable snapping'),btn('Undo',()=>undoLayout()),btn('Redo',()=>redoLayout()),btn('Done',()=>dialog.close()));
-  opacity.oninput=()=>{label.textContent=`底图 ${opacity.value}%`;draw()};
+  opacity.oninput=()=>{label.textContent=`Reference opacity ${opacity.value}%`;draw()};
   picker.onchange=async()=>{
     const f=picker.files[0];picker.value='';if(!f)return;
     const seq=++serial;

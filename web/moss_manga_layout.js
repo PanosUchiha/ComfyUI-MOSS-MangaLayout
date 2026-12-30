@@ -5,8 +5,9 @@ const NODE_ZH = "MOSSMangaChineseScript";
 const BUILD_ID = "v1.5.0"; // visible marker — if missing in UI, browser not on this file
 
 /** Daily LayoutEditor and archived Chinese-script node share the Chinese UI. */
-function shouldUseChineseUi(nodeName) {
-  return nodeName === NODE_LAYOUT || nodeName === NODE_ZH;
+function shouldUseChineseUi(_nodeName) {
+  // Both node interfaces are English. The legacy Chinese script parser remains supported.
+  return false;
 }
 
 const PANEL_SELECTED_EVENT = "moss-manga-panel-selected";
@@ -167,7 +168,7 @@ const T_ZH = {
 };
 const T_EN = {
   apply: "Apply preset", addP: "+ Panel", delP: "− Panel", addT: "+ Add bubble",
-  snap: "snap", grid: "grid", gutter: "gutter", json: "JSON",
+  snap: "Snap", grid: "Grid", gutter: "Gutter", json: "JSON",
   advanced: "Advanced",
   advancedHint: "show/hide the raw layout JSON",
   check: "Check / prompt",
@@ -178,7 +179,7 @@ const T_EN = {
   importLayout: "Import layout",
   layoutIOHint: "Export / import the layout_json file (import is undoable)",
   empty: "layout_json is not valid JSON — fix it in the JSON box.",
-  hint: "Click a panel. Multiple bubbles per panel (numbers = reading order). Silent panels may have 0 bubbles. Undo/Redo: Ctrl+Z / Ctrl+Y.",
+  hint: "Click a panel to select it. Drag to move; drag a corner to resize. Each panel can contain multiple bubbles (numbered in reading order). Silent panels may have no bubbles. Undo/Redo: Ctrl+Z / Ctrl+Y.",
   panel: "Panel", geom: "geometry", action: "scene", chars: "characters", order: "reading order",
   x: "X", y: "Y", w: "W", h: "H",
   applyScript: "Apply script→panels", seed: "Reset layout",
@@ -331,47 +332,47 @@ const SHOT_LABELS_ZH = {
 
 /** Validate an imported layout JSON object (used by tests + the import button). */
 function validateLayoutObject(obj) {
-  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return { ok: false, error: "布局文件不是 JSON 对象 / not a JSON object" };
-  if (!Array.isArray(obj.panels)) return { ok: false, error: "布局文件缺少 panels 数组 / missing a panels array" };
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return { ok: false, error: "Layout file must be a JSON object" };
+  if (!Array.isArray(obj.panels)) return { ok: false, error: "Layout file must contain a panels array" };
   const num = (v) => (typeof v === "number" ? v : (typeof v === "string" && v.trim() !== "" ? Number(v) : NaN));
   for (const p of obj.panels) {
-    if (!p || typeof p !== "object" || Array.isArray(p)) return { ok: false, error: "panels 里有无效项 / invalid panel entry" };
+    if (!p || typeof p !== "object" || Array.isArray(p)) return { ok: false, error: "Invalid panel entry" };
     const isInset = "points" in p;
     if (isInset) {
       // Insets serialize only points + z. x/y/w/h are runtime-only bounds added
       // by prepareInsets, so exported inset layouts must not require them here.
-      if (!prepareInsets([p])) return {ok:false,error:"四个顶点不能自交或重合，层级须为正数"};
+      if (!prepareInsets([p])) return {ok:false,error:"Inset vertices must not cross or overlap, and z-order must be positive"};
     } else {
       const geo = {};
       for (const k of ["x", "y", "w", "h"]) {
         const v = num(p[k]);
-        if (!Number.isFinite(v)) return { ok: false, error: `panels 里有无效几何字段 ${k} / invalid panel ${k}` };
+        if (!Number.isFinite(v)) return { ok: false, error: `Invalid panel geometry field: ${k}` };
         geo[k] = v;
       }
-      if (geo.w <= 0 || geo.h <= 0) return { ok: false, error: "面板宽高必须 > 0 / panel w/h must be > 0" };
+      if (geo.w <= 0 || geo.h <= 0) return { ok: false, error: "Panel width and height must be greater than zero" };
       for (const k of ["x", "y", "w", "h"]) p[k] = geo[k];
     }
-    if (p.texts != null && !Array.isArray(p.texts)) return { ok: false, error: "panels[].texts 必须是数组 / texts must be an array" };
+    if (p.texts != null && !Array.isArray(p.texts)) return { ok: false, error: "panels[].texts must be an array" };
     for (const t of p.texts || []) {
-      if (!t || typeof t !== "object" || Array.isArray(t)) return { ok: false, error: "texts 里有无效项 / invalid text entry" };
+      if (!t || typeof t !== "object" || Array.isArray(t)) return { ok: false, error: "Invalid text entry" };
       for (const k of ["x", "y", "w", "h"]) {
         const v = num(t[k]);
-        if (!Number.isFinite(v) || ((k === "w" || k === "h") && v < 0)) return { ok: false, error: `texts 里有无效几何字段 ${k} / invalid text ${k}` };
+        if (!Number.isFinite(v) || ((k === "w" || k === "h") && v < 0)) return { ok: false, error: `Invalid text geometry field: ${k}` };
         t[k] = v;
       }
       if (t.tail !== undefined) {
         const tl = t.tail;
-        if (!tl || typeof tl !== "object" || Array.isArray(tl)) return { ok: false, error: "texts[].tail 必须是对象 / tail must be an object" };
+        if (!tl || typeof tl !== "object" || Array.isArray(tl)) return { ok: false, error: "texts[].tail must be an object" };
         for (const k of ["x", "y"]) {
           const v = num(tl[k]);
-          if (!Number.isFinite(v)) return { ok: false, error: `tail 里有无效几何字段 ${k} / invalid tail ${k}` };
+          if (!Number.isFinite(v)) return { ok: false, error: `Invalid tail geometry field: ${k}` };
           tl[k] = v;
         }
-        if (tl.side !== undefined && !TAIL_SIDES.includes(tl.side)) return { ok: false, error: "tail.side 必须是 auto/left/right/top/bottom / invalid tail side" };
-        if (tl.enabled !== undefined && typeof tl.enabled !== "boolean") return { ok: false, error: "tail.enabled 必须是布尔值 / tail.enabled must be boolean" };
+        if (tl.side !== undefined && !TAIL_SIDES.includes(tl.side)) return { ok: false, error: "tail.side must be auto, left, right, top, or bottom" };
+        if (tl.enabled !== undefined && typeof tl.enabled !== "boolean") return { ok: false, error: "tail.enabled must be a boolean" };
         if (tl.w !== undefined) {
           const v = num(tl.w);
-          if (!Number.isFinite(v)) return { ok: false, error: "tail.w 必须是数字 / invalid tail w" };
+          if (!Number.isFinite(v)) return { ok: false, error: "tail.w must be a number" };
           tl.w = v;
         }
       }
@@ -387,7 +388,7 @@ function clearLegacyLayoutCaption(node) {
   if (!LEGACY_CAPTION_PREFIXES.some(p => v.startsWith(p))) return false;
   w.value = "";
   try { w.callback?.(""); } catch (_) {}
-  console.info("[MOSS layout] cleared a layout description that had been saved into 整体风景");
+  console.info("[MOSS layout] cleared a legacy layout description from the page-wide scenery field");
   return true;
 }
 
@@ -424,13 +425,13 @@ function createLayoutHistory(limit = 40) {
 
 const KINDS = ["speech", "thought", "shout", "narration", "sfx"];
 const KIND_ZH = {
-  speech: "对话", thought: "想法/心声", shout: "喊叫",
-  narration: "地点/旁白", sfx: "音效",
+  speech: "Speech", thought: "Thought", shout: "Shout",
+  narration: "Narration", sfx: "Sound effect",
 };
 const STYLES = ["rect", "oval", "cloud", "jagged", "plain"];
 const STYLE_ZH = {
-  rect: "矩形旁白框", oval: "椭圆对话泡", cloud: "云朵想法泡",
-  jagged: "爆炸喊叫泡", plain: "无框文字",
+  rect: "Rectangular caption box", oval: "Oval speech bubble", cloud: "Cloud-shaped thought bubble",
+  jagged: "Jagged shout bubble", plain: "Plain lettering",
 };
 const KIND_DEFAULT_STYLE = {
   narration: "rect", speech: "oval", thought: "cloud", shout: "jagged", sfx: "plain",
@@ -449,7 +450,7 @@ function resolveStyle(t) {
  * tail.x / tail.y are page coordinates (same space as the bubble box). tail.w is a
  * ratio of the bubble's short side, so a page resize never needs to rescale it. */
 const TAIL_SIDES = ["auto", "left", "right", "top", "bottom"];
-const TAIL_SIDE_ZH = { auto: "自动", left: "左", right: "右", top: "上", bottom: "下" };
+const TAIL_SIDE_ZH = { auto: "Auto", left: "Left", right: "Right", top: "Top", bottom: "Bottom" };
 const TAIL_W_DEFAULT = 0.22, TAIL_W_MIN = 0.06, TAIL_W_MAX = 0.6;
 /* Root half-width never drops below this share of the tail length, so a long tail on a
  * small bubble cannot degenerate into a needle. Capped by the bubble's short side. */
@@ -902,9 +903,9 @@ function setup(node, opts = {}) {
       const r = await fetch("/moss_manga/preview", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const data = await r.json().catch(() => null);
       if (!data) throw new Error("HTTP " + r.status);
-      if (!ui) { alert(data.success ? data.prompt : (data.error || "预览失败")); return; }
+      if (!ui) { alert(data.success ? data.prompt : (data.error || "Preview failed")); return; }
       const tabs = data.success ? [{ label: zh ? "布局提示词" : "Layout prompt", text: data.prompt || "" }] : [];
-      ui.open({ title, tabs, stats: data.stats || null, warnings: data.warnings || [], error: data.success ? null : (data.error || "预览失败") });
+      ui.open({ title, tabs, stats: data.stats || null, warnings: data.warnings || [], error: data.success ? null : (data.error || "Preview failed") });
     } catch (e) {
       fail((zh ? "无法连接预览接口：" : "Preview endpoint unavailable: ") + e.message + (zh ? "（后端可能尚未重启/加载新路由）" : " (backend may need a restart to load new routes)"));
     }
@@ -977,7 +978,7 @@ function setup(node, opts = {}) {
   const bPreset = mk("button", { textContent: T.apply });
   const bAdd = mk("button", { textContent: T.addP });
   const bInset = mk("button", {textContent:zh?"+ 添加异形格":"+ Add inset"});
-  const layerPick = mk("select", {title:"选择被遮挡的分格"});
+  const layerPick = mk("select", {title:"Select covered panel"});
   const bDel = mk("button", { textContent: T.delP });
   const bText = mk("button", { textContent: T.addT });
   const snapCb = mk("input", { type: "checkbox" }, "width:auto");
@@ -1205,22 +1206,22 @@ function setup(node, opts = {}) {
   const fitView=()=>{zoom=1;px=py=0;draw()};
   const picker=mk('input',{type:'file',accept:'image/png,image/jpeg,image/webp'},'display:none');
   const opacity=mk('input',{type:'range',min:0,max:100,value:55},'width:120px');
-  const label=lab('底图 55%'), tools=document.createElement('div');
+  const label=lab('Reference opacity 55%'), tools=document.createElement('div');
   tools.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px';
-  tools.append(btn('载入底图',()=>picker.click()),picker,label,opacity,
-    btn('清除底图',()=>{serial++;ref?.close();ref=null;draw()}),btn('适应窗口',fitView),
-    lab('滚轮缩放 · 中键平移 · Shift 暂停吸附'),btn('撤销',()=>undoLayout()),btn('重做',()=>redoLayout()),btn('完成',()=>dialog.close()));
+  tools.append(btn('Load reference',()=>picker.click()),picker,label,opacity,
+    btn('Clear reference',()=>{serial++;ref?.close();ref=null;draw()}),btn('Fit to window',fitView),
+    lab('Scroll: zoom · Middle mouse: pan · Shift: disable snapping'),btn('Undo',()=>undoLayout()),btn('Redo',()=>redoLayout()),btn('Done',()=>dialog.close()));
   opacity.oninput=()=>{label.textContent=`底图 ${opacity.value}%`;draw()};
   picker.onchange=async()=>{
     const f=picker.files[0];picker.value='';if(!f)return;
     const seq=++serial;
     try{const bitmap=await createImageBitmap(f);if(seq!==serial){bitmap.close();return}
       ref?.close();ref=bitmap;draw();
-    }catch{alert('底图读取失败，请使用 PNG、JPEG 或 WebP')}
+    }catch{alert('Could not read the reference image. Use PNG, JPEG, or WebP.')}
   };
   dialog.append(tools,port);
   tools.append(btn(T.addP,()=>bAdd.click()),btn(zh?'+ 添加异形格':'+ Add inset',()=>bInset.click()),btn(T.delP,()=>bDel.click()));
-  const enlarge=btn('⛶ 放大编辑',()=>{
+  const enlarge=btn('⛶ Expand editor',()=>{
     document.body.append(dialog);port.append(cv);dialog.showModal();dialog.style.display='flex';dialog.style.flexDirection='column';fitView();
   });
   dialog.onclose=()=>{pan=null;root.insertBefore(cv,form);dialog.remove();cv.style.position=cv.style.left=cv.style.top='';cv.style.maxWidth='100%';draw()};
@@ -1238,8 +1239,8 @@ function setup(node, opts = {}) {
   port.onpointermove=e=>{if(pan?.id===e.pointerId){px=e.clientX-pan.x;py=e.clientY-pan.y;draw()}};
   port.onlostpointercapture=()=>{pan=null};
   const advanced=document.createElement('details'), title=document.createElement('summary');
-  title.textContent='异形格高级参数 (px)';advanced.append(title);
-  const fields=[['halo','白边',12,0,48],['ink','线宽',3,1,12],['feather','回贴羽化',6,0,32],['guard','边框保护',2,0,12]];
+  title.textContent='Inset advanced settings (px)';advanced.append(title);
+  const fields=[['halo','Border halo',12,0,48],['ink','Line width',3,1,12],['feather','Restore feather',6,0,32],['guard','Border protection',2,0,12]];
   const inputs=fields.map(([key,name,value,min,max])=>{
     const f=mk('input',{type:'number',min,max,value,step:1},'width:54px');
     f.onchange=()=>{if(!L)return;snapshot();L.inset_options??={};L.inset_options[key]=Math.max(min,Math.min(max,Math.round(Number(f.value)||0)));f.value=L.inset_options[key];save();refreshHistBtns();draw()};
@@ -1432,7 +1433,7 @@ function setup(node, opts = {}) {
       }
     }
     if (bCheck) {
-      const txt = (T.check || "检查") + (qc.count ? " ⚠" + qc.count : "");
+      const txt = (T.check || "Check") + (qc.count ? " ⚠" + qc.count : "");
       if (bCheck.textContent !== txt) bCheck.textContent = txt;
       bCheck.style.color = qc.count ? "#ffcf7a" : "#ddd";
       bCheck.style.borderColor = qc.count ? "#b8792a" : "#555";
@@ -1567,8 +1568,8 @@ function setup(node, opts = {}) {
     fields.forEach(([key,,value],i)=>inputs[i].value=L.inset_options?.[key]??value);
     layerPick.hidden=!L.panels.some(p=>p.points);
     if(!layerPick.hidden){
-      layerPick.replaceChildren(new Option("选择分格",-1));
-      for(const i of panelOrder(L.panels).reverse()) layerPick.add(new Option(`${i+1} · ${L.panels[i].points?"异形":"矩形"}`,i));
+      layerPick.replaceChildren(new Option("Select panel",-1));
+      for(const i of panelOrder(L.panels).reverse()) layerPick.add(new Option(`${i+1} · ${L.panels[i].points?"Inset":"Rectangle"}`,i));
       layerPick.value=sel;
     }
     if (sel < 0 || !L.panels[sel]) { form.textContent = T.hint; return; }
@@ -1594,9 +1595,9 @@ function setup(node, opts = {}) {
     };
     if(p.points){
       const indices=panelOrder(L.panels).filter(i=>L.panels[i].points), at=indices.indexOf(sel);
-      geo.append(lab("拖四角变形 · 拖内部移动"));
+      geo.append(lab("Drag corners to reshape · drag inside to move"));
       for(const step of [-1,1]){
-        const btn=mk("button",{textContent:step>0?"上移一层":"下移一层",disabled:indices[at+step]===undefined});
+        const btn=mk("button",{textContent:step>0?"Move up one layer":"Move down one layer",disabled:indices[at+step]===undefined});
         btn.onclick=()=>{
           snapshot(); indices.splice(at,1); indices.splice(at+step,0,sel);
           indices.forEach((i,k)=>L.panels[i].z=k+1);
@@ -1617,14 +1618,14 @@ function setup(node, opts = {}) {
     shotSel.onchange = () => { snapshot(); p.shot = shotSel.value; save(); draw(); refreshHistBtns(); };
     const shotRowEl = row(T.shot, shotSel);
     const shotNote = document.createElement("span");
-    shotNote.textContent = zh ? "（编译时插到描述开头；原文不改）" : "（prepended at compile time; caption unchanged）";
+    shotNote.textContent = zh ? "(prepended at compile time; original caption is unchanged)" : "（prepended at compile time; caption unchanged）";
     shotNote.style.cssText = "opacity:.7;font-size:11px;align-self:center";
     shotRowEl.parentElement?.append(shotNote);
 
-    const cap = row(T.action, mk("textarea", { value: p.caption || "", rows: 3, placeholder: zh ? "这一格画什么：景别 + 背景，用英文（中文会被当台词画进画面）" : "panel action / scene, English only" }, "flex:1;resize:vertical"));
+    const cap = row(T.action, mk("textarea", { value: p.caption || "", rows: 3, placeholder: "Panel description: shot size, camera angle, and background" }, "flex:1;resize:vertical"));
     cap.addEventListener("focus", snapshot);
     cap.oninput = () => { p.caption = cap.value; save(); draw(); };
-    const ch = row(T.chars, mk("input", { value: p.characters || "", placeholder: zh ? "可选，覆盖整页角色标签" : "danbooru tags (optional)" }, "flex:1"));
+    const ch = row(T.chars, mk("input", { value: p.characters || "", placeholder: "Optional; overrides the page-wide character tags" }, "flex:1"));
     ch.addEventListener("focus", snapshot);
     ch.oninput = () => { p.characters = ch.value; save(); };
     const ord = document.createElement("div"); ord.style.margin = "2px 0";
@@ -1684,19 +1685,19 @@ function setup(node, opts = {}) {
       box.style.cssText = `border:1px solid ${j === selT ? "#d55" : "#555"};padding:6px;margin:4px 0;border-radius:4px;max-width:100%;box-sizing:border-box`;
       const head = document.createElement("div");
       head.style.cssText = "font-weight:bold;margin-bottom:4px";
-      head.textContent = `${zh ? "气泡" : "Bubble"} #${j + 1}（${sel + 1}.${j + 1}）· ${STYLE_ZH[resolveStyle(t)] || resolveStyle(t)}`;
+      head.textContent = `Bubble #${j + 1} (${sel + 1}.${j + 1}) · ${STYLE_ZH[resolveStyle(t)] || resolveStyle(t)}`;
       box.append(head);
 
-      const ta = mk("textarea", { value: t.text || "", rows: 2, placeholder: zh ? "框内文字" : "text" }, "width:100%;box-sizing:border-box");
+      const ta = mk("textarea", { value: t.text || "", rows: 2, placeholder: "Bubble text" }, "width:100%;box-sizing:border-box");
       ta.addEventListener("focus", snapshot);
       ta.oninput = () => { t.text = ta.value; save(); draw(); };
       box.append(ta);
 
       const rowUse = document.createElement("div");
       rowUse.style.cssText = "display:flex;gap:6px;margin-top:4px;align-items:center;flex-wrap:wrap";
-      rowUse.append(lab(zh ? "文字用途" : "purpose"));
+      rowUse.append(lab"Purpose");
       const kind = mk("select");
-      KINDS.forEach(k => kind.add(new Option((zh ? (KIND_ZH[k] || k) : k) + " (" + k + ")", k)));
+      KINDS.forEach(k => kind.add(new Option((KIND_ZH[k] || k) + " (" + k + ")", k)));
       kind.value = t.kind || "speech";
       kind.onchange = () => {
         snapshot();
@@ -1710,7 +1711,7 @@ function setup(node, opts = {}) {
 
       const rowStyle = document.createElement("div");
       rowStyle.style.cssText = "display:flex;gap:6px;margin-top:4px;align-items:center;flex-wrap:wrap";
-      rowStyle.append(lab(zh ? "气泡/框样式" : "bubble style"));
+      rowStyle.append(lab"Bubble style");
       const styleSel = mk("select");
       STYLES.forEach(st => styleSel.add(new Option(zh ? (STYLE_ZH[st] || st) : st, st)));
       styleSel.value = resolveStyle(t);
@@ -1721,7 +1722,7 @@ function setup(node, opts = {}) {
       // Tail: the switch replaces "delete tail" so a hidden tail keeps its coordinates.
       const rowTail = document.createElement("div");
       rowTail.style.cssText = "display:flex;gap:6px;margin-top:4px;align-items:center;flex-wrap:wrap";
-      rowTail.append(lab(zh ? "尾巴" : "tail"));
+      rowTail.append(lab"Tail");
       const tl = resolveTail(t);
       const framed = resolveStyle(t) !== "plain";
       const tailCb = mk("input", { type: "checkbox" });
@@ -1749,7 +1750,7 @@ function setup(node, opts = {}) {
       rowTail.append(tailCb, tailSide);
       rowTail.dataset.mossTail = "1"; tailCb.dataset.mossTailToggle = "1"; tailSide.dataset.mossTailSide = "1";
       if (!framed) {
-        const hint = lab(zh ? "无框字不画尾巴（数据保留）" : "plain lettering draws no tail (data kept)");
+        const hint = lab("Plain lettering has no tail (tail data is preserved)");
         hint.style.cssText = "opacity:.7;font-size:11px";
         rowTail.append(hint);
       }
@@ -1757,18 +1758,18 @@ function setup(node, opts = {}) {
 
       const rowSp = document.createElement("div");
       rowSp.style.cssText = "display:flex;gap:6px;margin-top:4px;align-items:center;flex-wrap:wrap";
-      rowSp.append(lab(zh ? "说话人(可选)" : "speaker"));
-      const sp = mk("input", { value: t.speaker || "", placeholder: zh ? "如：玛丽" : "speaker" }, "flex:1;min-width:100px");
+      rowSp.append(lab"Speaker (optional)");
+      const sp = mk("input", { value: t.speaker || "", placeholder: "Speaker (optional)" }, "flex:1;min-width:100px");
       sp.addEventListener("focus", snapshot);
       sp.oninput = () => { t.speaker = sp.value; save(); };
-      const del = mk("button", { textContent: "✕ " + (zh ? "删除" : "del") });
+      const del = mk("button", { textContent: "✕ Delete" });
       del.onclick = (ev) => { ev.stopPropagation(); if (L.panels[sel] !== p) return; removeBubble(t._moss_bubble_id); };
       rowSp.append(sp, del);
       box.append(rowSp);
 
       const tg = document.createElement("div");
       tg.style.cssText = "display:flex;gap:3px;flex-wrap:wrap;margin-top:4px;align-items:center;max-width:100%";
-      tg.append(lab(zh ? "位置尺寸" : "geom"));
+      tg.append(lab("Position and size"));
       const mkT = (key, title) => {
         const inp = mk("input", { type: "number", value: Math.round(t[key]), step: 1 }, "width:64px");
         inp.onchange = () => {

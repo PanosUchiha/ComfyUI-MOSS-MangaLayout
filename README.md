@@ -362,7 +362,7 @@ Optional, only for some workflows:
 
 ## Usage
 
-`workflows/` ships two full-page examples and one single-panel redo example. Start with the minimal one. Node numbers below follow the page examples: ④ is the layout editor and ⑤ is the character state; the single-panel redo example uses different numbers, called out in its section. UI labels are currently in Chinese; English glosses for key buttons are given in parentheses.
+`workflows/` ships two full-page examples and one single-panel redo example. Start with the minimal one. Node numbers below follow the page examples: ④ is the layout editor and ⑤ is the character state; the single-panel redo example uses different numbers, called out in its section. The node interface is now in English. Existing Chinese scripts and saved Chinese preset values remain supported.
 
 ### Minimal: layout editor only
 
@@ -382,7 +382,7 @@ The chain is just `layout editor -> positive encode -> sampler`. Drag panels, wr
 
 The chain becomes `layout editor -> structured prompt -> positive encode`. Define characters once, write only action and expression per panel, and outfits carry over automatically. **The cost is one more node to configure.**
 
-The top of ⑤ has "导出人物卡 / 导入人物卡" (Export / import character cards): export all characters as `{type:"moss_character_cards", characters:[...]}`; import merges by `id` (for an existing id, only the fields present in the file are overwritten; new ids are appended), so a reusable cast can be moved to another page. The layout editor toolbar has "导出布局 / 导入布局" (Export / import layout); an import can be undone with Ctrl+Z.
+The top of ⑤ has "Export character cards / Import character cards": export all characters as `{type:"moss_character_cards", characters:[...]}`; import merges by `id` (for an existing id, only the fields present in the file are overwritten; new ids are appended), so a reusable cast can be moved to another page. The layout editor toolbar has "Export layout / Import layout"; an import can be undone with Ctrl+Z.
 
 Shipped defaults are tuned by measurement: shot variety between neighbours, layout `caption` limited to shot / camera / background, character `state` limited to action / expression / gaze (in the page example), `crisp black panel borders, clean white gutters`, and specific negative terms.
 
@@ -406,11 +406,11 @@ Per-panel scenery goes in that panel's `caption`. Do not describe the grid here 
 | `workflows/moss_manga_redo.api.json` | API format |
 | `workflows/moss_manga_redo_reference.jpg` | reference full page (**copy to `ComfyUI/input/` first**) |
 
-Note: this workflow uses different node numbers from the page examples. Two parallel branches feed ⑤ crop: ④ reference-page `LoadImage` ("选择原整页" — Select the reference page) and ② layout editor -> ③ character state (`selected_panel`). From ⑤ crop, the chain continues `-> VAE encode -> sample (denoise 0.85) -> ⑥ candidate confirmation -> save candidate / comparison / page`.
+Note: this workflow uses different node numbers from the page examples. Two parallel branches feed ⑤ crop: ④ reference-page `LoadImage` ("Select Original Page") and ② layout editor -> ③ character state (`selected_panel`). From ⑤ crop, the chain continues `-> VAE encode -> sample (denoise 0.85) -> ⑥ candidate confirmation -> save candidate / comparison / page`.
 
 1. Copy `workflows/moss_manga_redo_reference.jpg` into `ComfyUI/input/`. It is a library page generated from this example's layout (2x2 equal panels, 3 bubbles).
 2. ② `layout_json` and ③ `state_json` must describe the same panel grid as the reference page; set ③ `selected_panel` to the panel you want to redo (example = panel 3).
-3. Run; inspect "候选单格" (Candidate panel) and "左右对比" (Before/after comparison). ⑥ defaults to "原图（撤销/不替换）" (Original — undo / do not replace); switch to "采用候选格" (Use candidate) and run again to apply, or switch back to undo. Source files are never overwritten.
+3. Run; inspect "Candidate Panel" and "Side-by-Side Comparison". ⑥ defaults to "Original (undo / keep unchanged)"; choose "Use candidate panel" and run again to apply, or switch back to undo. Source files are never overwritten.
 4. To redo your own page: change the ④ reference image and make ② `layout_json` / ③ `state_json` match it. A reference page and panel coordinates that disagree will crop the wrong region.
 5. Only the selected panel is replaced; other panels and existing text boxes are protected/restored by `MOSSPanelCandidate`, and bubble tails are restored from the `region.text_tails` triangle protection (requires `protect_text_boxes`; only the part inside the redrawn panel is protected). Overlapping lettering still needs a manual check. No Anima/tag-search plugin is required for this example. The same check/preview button also sits at the top of ② / ③.
 
@@ -420,7 +420,7 @@ Note: this workflow uses different node numbers from the page examples. Two para
 
 - **Edit:** click `+ Add inset`, drag its four green vertices to reshape it, or drag inside to move it. The toolbar layer dropdown can select covered rectangles/insets; the form offers move-up / move-down.
 - **Data and layers:** an inset stores only `points` (four page-coordinate vertices) and `z`. Rectangles keep `x/y/w/h` and get stable `panel_id`s. Rectangles always render below insets; insets stack among themselves by `z`.
-- **Enlarged editing:** `⛶ 放大编辑` opens the same canvas with wheel zoom and middle-button pan. Hold `Shift` to bypass snapping. A local PNG/JPEG/WebP reference image can be shown at adjustable opacity; it stays in browser memory and is never written to the workflow.
+- **Enlarged editing:** `⛶ Expand editor` opens the same canvas with wheel zoom and middle-button pan. Hold `Shift` to bypass snapping. A local PNG/JPEG/WebP reference image can be shown at adjustable opacity; it stays in browser memory and is never written to the workflow.
 - **Outputs:** the layout editor appends `PANEL_GUIDE` (black-and-white wireframe) after its four original outputs. The separate `MOSSPanelRegionMap` node turns `layout_prompt`, `width` and `height` into a solid-colour region map. Existing examples need not connect the fifth output.
 - **Options:** `halo`, `ink`, `feather` and `guard` control the guide and repaint mask. They do not guarantee the model's rendered white-border width.
 - **Masks:** `MOSSPanelCrop` now returns `panel_reference`, `panel_mask`, `mask_preview` in that order. In the preview, green = replaceable, yellow = feathered transition, red = protected bubble area inside the crop. Keep the optional `protect_text_boxes` switch (default on) identical on `MOSSPanelCrop` and `MOSSPanelCandidate`.
@@ -434,10 +434,10 @@ Every input of the ⑤ character-state node has an inline **suggestion bar** fed
 - **Steps aside for prose:** once the caret segment reads like an English sentence (three or more spaces) the bar hides and stops querying, so natural language can be continued freely.
 - **Insertion:** only the segment under the caret is replaced; everything already typed is kept, a `, ` is appended, and no double comma can appear.
 - **Groups per field:** identity / occupation, race, body type, appearance, eyes, default outfit (ten clothing subgroups), action (including held items and weapons), expression and kaomoji, plus page-level and panel-level scene (with weather / ambience) and style.
-- **Anime characters:** a "搜角色" button opens a search box that accepts Chinese names (e.g. 初音未来) and English tags. Buttons show the Chinese name; the raw tag is what gets written.
+- **Anime characters:** a "Search characters" button opens a search box that accepts Chinese names (e.g. 初音未来) and English tags. Buttons display the canonical English tag, and that same tag is inserted.
 - **Filtering:** character / franchise / meme tags, physiological reactions inside expressions, meta words inside identity, anatomical words inside appearance (allowed when the R18 switch is on) and franchise-specific uniforms never reach the bar.
-- **Page and panel scene / style:** the "场景" button on the character row opens page-level scene / background and style; the end of the panel editor can override them per panel, and an empty value inherits the page.
-- **Gaze and shot:** preset dropdowns store plain English tags; a value that is not in the list is shown as "自定义: <value>" and stays selected instead of being reset.
+- **Page and panel scene / style:** the "Scene" button on the character row opens page-level scene / background and style; the end of the panel editor can override them per panel, and an empty value inherits the page.
+- **Gaze and shot:** preset dropdowns store plain English tags; a value that is not in the list is shown as "Custom: <value>" and stays selected instead of being reset.
 
 ## Writing guide (measured)
 
@@ -452,12 +452,12 @@ Good pages come from clear information, not cranked parameters. Six rules, each 
 
 ## Prompt preview and layout checks
 
-Before wasting a render, click "检查/提示词" (Check / prompt) at the top of ④ or "检查 / 最终提示词" (Check / final prompt) at the top of ⑤ (in the redo example, at the top of ② / ③):
+Before wasting a render, click "Check / prompt" at the top of ④ or "Check / final prompt" at the top of ⑤ (in the redo example, at the top of ② / ③):
 
-- A read-only dialog shows the exact prompt about to reach CLIP (⑤ can switch between "最终提示词 / 单格重画提示词 / 布局提示词" — Final prompt / Single-panel redo prompt / Layout prompt) plus panel count, text count, character count and an approximate token count.
+- A read-only dialog shows the exact prompt about to reach CLIP (⑤ can switch between "Final prompt / Single-panel redo prompt / Layout prompt") plus panel count, text count, character count and an approximate token count.
 - **Warnings (non-blocking)**: a bubble entirely inside the wrong panel (usually panel-relative coordinates typed where page-absolute ones are expected), a bubble outside its own panel, overlapping bubbles, text that likely will not fit, overlapping/out-of-page panels, and a very long prompt. **Intentional cross-panel bubbles or breaking-the-frame effects can ignore the out-of-panel warning.**
 - On the canvas, problematic bubbles/panels get red dashed outlines and the toolbar button shows `⚠N`; open it for the full list.
-- "复制当前提示词" (Copy current prompt) copies the active prompt; "复制诊断信息" (Copy diagnostics) copies stats + warnings without the full prompt, handy for bug reports.
+- "Copy current prompt" copies the active prompt; "Copy diagnostics" copies stats + warnings without the full prompt, handy for bug reports.
 - The dialog is read-only: close it, keep editing, and click again to refresh. ⑤ reads the upstream ④ node; a legacy Chinese-script node is not supported for this preview.
 - The long-prompt reminder (roughly 2500 tokens / 9000 characters) is a rule of thumb, not a hard limit.
 - The per-panel "Shot" dropdown only writes `panel.shot`, which is prepended to that panel's description at compile time (the caption is not rewritten; a leading shot phrase is replaced). Click the preview to see the effective wording.
@@ -492,12 +492,12 @@ Both can be turned off in `state_json` for comparison or unusual layouts:
 
 - `LoadImage` cannot find the image: copy `workflows/moss_manga_redo_reference.jpg` into `ComfyUI/input/`, or select your own full page.
 - Wrong crop: the reference page and ② `layout_json` use different grids; they must match (the example is 2x2 equal panels).
-- The candidate does not appear: ⑥ defaults to "原图（撤销/不替换）" (Original — undo / do not replace); switch it to "采用候选格" (Use candidate) and run again.
+- The candidate does not appear: ⑥ defaults to "Original (undo / keep unchanged)"; switch it to "Use candidate panel" and run again.
 - Bubbles redrawn: `MOSSPanelCandidate` protects/restores the original text boxes with a feathered shape mask, and restores bubble tails from `region.text_tails` (6px feathered triangle). Keep `protect_text_boxes` on; the part of a tail that leaves the redrawn panel, and overlapping lettering, are not protected and need a manual check.
 
 **Bubbles drift or land in the wrong panel**
 
-- Click "检查/提示词" in ④ first. "A bubble falls entirely inside panel N" usually means panel-relative `x`/`y` were entered where page-absolute coordinates are expected.
+- Click "Check / prompt" in ④ first. "A bubble falls entirely inside panel N" usually means panel-relative `x`/`y` were entered where page-absolute coordinates are expected.
 - Intentional cross-panel bubbles trigger the out-of-panel warning; ignore it. Warnings never block saving or generation.
 - If the preview prompt differs from what you expect, check that you edited the ④ node that is actually wired into the workflow.
 
@@ -513,7 +513,7 @@ Both can be turned off in `state_json` for comparison or unusual layouts:
 
 - Full-page generation still works: the editor writes page dimensions to `summary.page_w/page_h` for single-panel redo. A hand-written layout with neither a full-page background object nor those fields gets a clear error instead of a silently wrong crop.
 
-**Legacy Chinese script node**
+**Legacy Chinese-script node**
 
 - `MOSSMangaChineseScript` is kept for old workflows (legacy); prefer the layout editor + character state for new pages. It is not supported by the final-prompt preview, and its hint no longer says "English only".
 

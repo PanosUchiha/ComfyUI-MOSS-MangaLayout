@@ -62,7 +62,15 @@ PRESET_ALIASES = {
     "五格_开门祈祷": "5格_开门祈祷",
     "四格_均分": "4格_均分",
     "五格_礼拜堂默认": "5格_礼拜堂默认",
+    "5-panel opening prayer": "5格_开门祈祷",
+    "4-panel grid": "4格_均分",
+    "5-panel chapel default": "5格_礼拜堂默认",
 }
+PRESET_OPTIONS_EN = [
+    "5-panel opening prayer",
+    "4-panel grid",
+    "5-panel chapel default",
+]
 
 def _init_chapel_default():
     panels = []
@@ -595,7 +603,7 @@ class MOSSMangaChineseScript:
                     "multiline": False,
                 }),
                 "script": ("STRING", {"default": SAMPLE_SCRIPT, "multiline": True}),
-                "layout_preset": (list(PRESET_GEOMS.keys()) + ["自定义"],),
+                "layout_preset": (PRESET_OPTIONS_EN + ["Custom"],),
             },
             "optional": {
                 "width": ("INT", {"default": W_DEFAULT, "min": 256, "max": 4096, "step": 16}),
@@ -626,7 +634,7 @@ class MOSSMangaChineseScript:
         script_panels = parse_chinese_script(script)
         layout_raw = (layout_json or "").strip()
 
-        if layout_preset == "自定义" and not layout_raw:
+        if layout_preset in ("自定义", "Custom") and not layout_raw:
             raise ValueError("The Custom preset requires layout_json. Arrange panels in the embedded layout editor or paste a layout from a free-layout workflow.")
 
         if layout_raw:

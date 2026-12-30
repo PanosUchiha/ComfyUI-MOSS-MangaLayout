@@ -4,7 +4,7 @@ const NODE_LAYOUT = "MOSSMangaLayoutEditor";
 const NODE_ZH = "MOSSMangaChineseScript";
 const BUILD_ID = "v1.5.0"; // visible marker — if missing in UI, browser not on this file
 
-/** Daily LayoutEditor and archived Chinese-script node share the Chinese UI. */
+/** The layout editor and archived Chinese-script node share the English interface. */
 function shouldUseChineseUi(_nodeName) {
   // Both node interfaces are English. The legacy Chinese script parser remains supported.
   return false;

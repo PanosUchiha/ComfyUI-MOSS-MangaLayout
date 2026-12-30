@@ -602,7 +602,29 @@ app.registerExtension({name:'moss.structured.safe',
     'Failed to import character cards:':'导入人物卡失败：',
     'Could not find the upstream layout editor (layout_prompt is not connected or does not come from a layout-editor node).':'找不到上游分镜编辑器（layout_prompt 未连接，或来源不是分镜编辑器节点）。',
     'The upstream node is the legacy script node, which is not supported by the final-prompt preview. Use the layout-editor workflow instead.':'上游节点是旧版脚本节点，最终提示词预览不支持它。请改用分镜编辑器工作流。',
-    'The upstream layout editor has no layout_json data.':'上游分镜编辑器没有 layout_json 数据。'
+    'The upstream layout editor has no layout_json data.':'上游分镜编辑器没有 layout_json 数据。',
+    'Interface language':'界面语言','+ Add character':'＋ 新角色',
+    'Show / hide R18 tags':'显示 / 隐藏 R18 标签','No matching tags':'没有匹配标签','Previous page':'上一页',
+    'Show all':'显示全部','Hide R18':'隐藏 R18','R18 only':'仅显示 R18','Exact search':'精准搜索','Browse categories':'浏览分类',
+    'Search mode':'搜索模式','Content filter':'内容过滤','Unrecognized category':'无法识别的分类',
+    'Optional':'可选','Clear':'清除','Clear this panel override':'清除本格覆盖',
+    'Leave blank to inherit page-wide settings':'留空表示沿用整页设置',
+    'Hide style':'收起画风','Panel style…':'本格画风…',
+    'Panel-specific style is rarely needed; expand only when necessary.':'通常不需要单独设置本格画风；特殊情况再展开。',
+    'View outfit history':'查看服装历史','Panel outfit':'本格服装','This panel':'本格',
+    'Insert scope':'插入范围','Insert into':'插入到','Upstream buffer tags':'上游缓冲标签',
+    'Append buffer tags':'追加缓冲标签','Replace with buffer tags':'替换为缓冲标签',
+    'Append to target during generation':'生成时追加到目标','Disable link binding':'停用连线绑定',
+    'Search the general vocabulary':'搜索通用词库','Page-wide':'整页','All':'全部',
+    'Actions':'动作','Expressions':'表情','Emoticons':'颜文字','Scenes':'场景','Lighting':'光线',
+    'Atmosphere & weather':'氛围与天气','Weather':'天气','Time':'时间','Accessories':'配饰',
+    'Held items':'持有物品','Weapons':'武器','Identity / occupation':'身份 / 职业','Species':'种族',
+    'Body type':'体型','Appearance':'外观','Body':'身体','Eyes':'眼睛','Colors':'颜色',
+    'Hairstyles':'发型','Indoors':'室内','Outdoors':'室外','Indoor / outdoor':'室内 / 室外',
+    'Default Action':'默认动作','Default Expression':'默认表情','Default Gaze':'默认视线',
+    'Bubble text':'气泡文字','Speaker (optional)':'说话人（可选）',
+    'Panel description: shot size, camera angle, and background':'本格描述：景别、机位和背景',
+    'Character panel render failed:':'人物面板渲染失败：'
   };
   const uiText = (value) => {
     const text = String(value ?? '');
@@ -717,7 +739,8 @@ app.registerExtension({name:'moss.structured.safe',
       bar.replaceChildren();
       const chips = el('div',null,'mr-groups');
       for(const g of groups){
-        const b = button(g.zh, () => { group = g.key; page = 0; refresh(); }, 'Show only: '+g.zh);
+        const groupLabel = uiLanguage === 'zh' ? (g.sourceName || uiText(g.zh)) : g.zh;
+      const b = button(groupLabel, () => { group = g.key; page = 0; refresh(); }, 'Show only: '+g.zh);
         if(g.key === group) b.setAttribute('aria-pressed','true');
         b.onmousedown = (e) => e.preventDefault();
         chips.append(b);
@@ -865,7 +888,7 @@ app.registerExtension({name:'moss.structured.safe',
         const data = await r.json();
         if(my !== serial) return;
         const hits = filterVocabTags(data.tags || [], { scope: 'character' }).slice(0, SUGGEST_PAGE);
-        status.textContent = hits.length ? `${hits.length} characters found` : 'No matching characters';
+        status.textContent = uiText(hits.length ? `${hits.length} characters found` : 'No matching characters');
         for(const t of hits){
           const b = button(characterLabel(t), () => {
             const res = insertTagAtSegment(area.value, area.selectionStart, t.tag);
@@ -1121,7 +1144,7 @@ app.registerExtension({name:'moss.structured.safe',
       const status=el('small');
       const clear=button('Clear',()=>change(()=>{write('');render();}),'Clear this panel override');
       clear.className='mr-reset';clear.hidden=!has;
-      status.textContent=has?'Panel override':'Inherited from page';
+      status.textContent=uiText(has?'Panel override':'Inherited from page');
       head.append(status,clear);
     };
     overrideField('scene','Panel scene',{suggest:{scope:'scene',searchMains:['scene','light'],loadGroups:loadSceneGroups}});
@@ -1139,7 +1162,7 @@ app.registerExtension({name:'moss.structured.safe',
       const status=el('small');
       const sync=()=>{
         reset.hidden=!Object.hasOwn(record()??{},key);
-        status.textContent=reset.hidden?'Default':record()[key]===''?'Cleared':'Panel override';
+        status.textContent=uiText(reset.hidden?'Default':record()[key]===''?'Cleared':'Panel override');
       };
       const write=v=>{edit()[key]=v;sync();};
       if(key==='gaze'){
@@ -1196,7 +1219,7 @@ app.registerExtension({name:'moss.structured.safe',
         full.append(el('div',`G${r.n} ${tag} · ${text}`));
       }
       const source=current();
-      summary.textContent=(source.source==='previous'?`Inherited from panel ${source.sourcePanel}`:source.source==='override'?'Panel override':'Character default')+' · View details';
+      summary.textContent=uiText((source.source==='previous'?`Inherited from panel ${source.sourcePanel}`:source.source==='override'?'Panel override':'Character default')+' · View details');
     }
     if(mode==='override')field(clothes,'Panel outfit',record().outfit,v=>{
       setPanelOutfitMode(edit(),'override',v);refreshHistory();
@@ -1241,15 +1264,15 @@ app.registerExtension({name:'moss.structured.safe',
     async function results(){
       const serial=++querySerial,term=search.trim();list.replaceChildren();
       if(!term)return;
-      list.textContent='Searching…';
+      list.textContent=uiText('Searching…');
       try {
         const r=await fetch('/moss_vocab/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:term,scope:category==='only'?'r18':'all',hide_nsfw:category!=='show',source:'all',mode:searchMode,limit:40,offset:0})});
         if(!r.ok)throw Error(r.status===404?'Optional vocabulary plugin is not installed':'HTTP '+r.status);
         const data=await r.json();if(serial!==querySerial)return;
         if(data.success!==true||!Array.isArray(data.tags))throw Error('Invalid vocabulary response');
-        list.textContent=data.matched===false?data.message||'Unrecognized category':`${data.tags.length} tags returned`;
+        list.textContent=uiText(data.matched===false?data.message||'Unrecognized category':`${data.tags.length} tags returned`);
         for(const v of data.tags)list.append(button(v.tag,()=>apply(v.tag),[v.src,v.status,v.semantic_group].filter(Boolean).join(' · ')));
-      } catch(e){if(serial===querySerial)list.textContent='Vocabulary unavailable: '+e.message;}
+      } catch(e){if(serial===querySerial)list.textContent=uiText('Vocabulary unavailable: ')+e.message;}
     }
     results();
   }
@@ -1346,7 +1369,7 @@ app.registerExtension({name:'moss.structured.safe',
   function renderFailure(e) {
     clearTimeout(queryTimer); querySerial++;
     state = undefined;
-    const message = 'Character panel render failed: ' + (e && e.message ? e.message : String(e));
+    const message = uiText('Character panel render failed:') + ' ' + (e && e.message ? e.message : String(e));
     try {
       root.replaceChildren(css);
       root.append(el('div', message));

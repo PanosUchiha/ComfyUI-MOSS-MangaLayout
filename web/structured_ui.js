@@ -938,13 +938,13 @@ app.registerExtension({name:'moss.structured.safe',
   if(previewBusy)return;
   previewBusy=true;
   try{
-  const ui=window.MOSS_PREVIEW_UI,title='最终提示词 / 检查';
+  const ui=window.MOSS_PREVIEW_UI,title='Final prompt / checks';
   const fail=(msg)=>{if(ui)ui.open({title,tabs:[],warnings:[],error:msg});else alert(msg);};
   const origin=findLayoutSource();
-  if(!origin){fail('未找到上游分镜编辑器（layout_prompt 未连线，或连线来源不是布局编辑器节点）。');return;}
-  if(origin.type==='MOSSMangaChineseScript'||origin.comfyClass==='MOSSMangaChineseScript'){fail('上游是旧中文分镜节点，暂不支持最终提示词预览；请改用「④ 分镜编辑器」链路。');return;}
+  if(!origin){fail('Could not find the upstream layout editor (layout_prompt is not connected or does not come from a layout-editor node).');return;}
+  if(origin.type==='MOSSMangaChineseScript'||origin.comfyClass==='MOSSMangaChineseScript'){fail('The upstream node is the legacy script node, which is not supported by the final-prompt preview. Use the layout-editor workflow instead.');return;}
   const layoutJson=widgetValOf(origin,'layout_json');
-  if(typeof layoutJson!=='string'||!layoutJson.trim()){fail('上游分镜编辑器没有 layout_json 数据。');return;}
+  if(typeof layoutJson!=='string'||!layoutJson.trim()){fail('The upstream layout editor has no layout_json data.');return;}
   const payload={
    layout_json:layoutJson,
    width:widgetValOf(origin,'width')??896,
@@ -962,15 +962,15 @@ app.registerExtension({name:'moss.structured.safe',
    const r=await fetch('/moss_manga/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
    const data=await r.json().catch(()=>null);
    if(!data)throw Error('HTTP '+r.status);
-   if(!ui){alert(data.success?data.prompt:(data.error||'预览失败'));return;}
+   if(!ui){alert(data.success?data.prompt:(data.error||'Preview failed'));return;}
    const tabs=data.success?[
-    {label:'最终提示词',text:data.prompt||''},
-    ...(data.panel_prompt?[{label:'单格重画提示词',text:data.panel_prompt}]:[]),
-    ...(data.layout_prompt?[{label:'布局提示词',text:data.layout_prompt}]:[])
+    {label:'Final prompt',text:data.prompt||''},
+    ...(data.panel_prompt?[{label:'Single-panel redo prompt',text:data.panel_prompt}]:[]),
+    ...(data.layout_prompt?[{label:'Layout prompt',text:data.layout_prompt}]:[])
    ]:[];
-   ui.open({title,tabs,stats:data.stats||null,warnings:data.warnings||[],error:data.success?null:(data.error||'预览失败')});
+   ui.open({title,tabs,stats:data.stats||null,warnings:data.warnings||[],error:data.success?null:(data.error||'Preview failed')});
   }catch(e){
-   fail('无法连接预览接口：'+e.message+'（后端可能尚未重启/加载新路由）');
+   fail('Could not connect to the preview endpoint: '+e.message+' (the backend may need to be restarted to load the new routes)');
   }
   }finally{previewBusy=false;}
  };
@@ -985,36 +985,36 @@ app.registerExtension({name:'moss.structured.safe',
        const res=normalizeCharacterCards(JSON.parse(await f.text()));
        if(!res.ok)throw Error(res.error);
        change(()=>{state.characters=mergeCharacterCards(state.characters,res.cards);});
-     } catch(e){alert('导入人物卡失败：'+e.message);}
+     } catch(e){alert('Failed to import character cards: '+e.message);}
    };
    document.body.appendChild(inp); inp.click();
  }
  const slots=()=>{
   try{return JSON.parse(widgetValOf(findLayoutSource(),'layout_json')).panels.map((p,i)=>p.panel_id??i+1)}catch{return []}
  };
-  const activities = [['action','动作'],['expression','表情'],['gaze','视线']];
+  const activities = [['action','Action'],['expression','Expression'],['gaze','Gaze']];
   const actorLabel = a => [a.id, String(a.name || a.identity || '').split(/[,，\n]/)[0].slice(0,24)].filter(Boolean).join(' · ');
-  const caption = '点选上游分格可同步当前格。✎ 修改整页角色资料。动作、表情、视线只覆盖本格。服装按分格创建顺序沿用，换装后留空表示无描述。';
+  const caption = 'Select a panel in the upstream layout editor to sync the current panel. Use ✎ to edit page-wide character details. Action, expression, and gaze apply only to the current panel. Outfits carry forward in panel creation order; leave an outfit override blank to clear its description.';
   function renderProfile(actor, pick) {
     const profile = el('section',null,'mr-profile');
-    profile.append(row(el('strong','角色资料 · 整页通用'),button('完成',()=>{profileOpen=false;render();})));
-    field(profile,'身份 / 外观',actor.identity,v=>{
+    profile.append(row(el('strong','Character profile · page-wide'),button('Done',()=>{profileOpen=false;render();})));
+    field(profile,'Identity / appearance',actor.identity,v=>{
       actor.identity=v;
       pick.selectedOptions[0].textContent=actorLabel(actor);
       pick.title=v;
-    },'角色的固定特征',{
+    },'Character’s defining features',{
       suggest:{ scope:'people', mains:['people','appearance'], groups:IDENTITY_GROUPS },
       character:true,
     });
-    field(profile,'默认服装',actor.outfit,v=>{actor.outfit=v;},'未换装时使用',
+    field(profile,'Default outfit',actor.outfit,v=>{actor.outfit=v;},'Used until changed',
       { suggest:{ scope:'clothing', loadGroups:()=>loadSubgroups('clothing') } });
     // 整页默认动作/表情/视线不再常驻：只有旧人物卡里已经写了内容时才折叠显示，
     // 字段名保持 action / expression / gaze 不变，后端读取逻辑完全不动。
     const legacy = activities.filter(([key]) => String(actor[key] ?? '').trim() !== '');
     if(legacy.length){
       const defaults=el('details');
-      defaults.append(el('summary','兼容旧版默认值（整页动作 / 表情 / 视线）'));
-      for(const [key,label] of legacy) field(defaults,'默认'+label,actor[key],v=>{actor[key]=v;});
+      defaults.append(el('summary','Legacy defaults (page-wide action / expression / gaze)'));
+      for(const [key,label] of legacy) field(defaults,'Default '+label,actor[key],v=>{actor[key]=v;});
       profile.append(defaults);
     }
     root.append(profile);
@@ -1024,12 +1024,12 @@ app.registerExtension({name:'moss.structured.safe',
    *  直接输入的入口和词库联想，不改任何拼接逻辑。 */
   function renderScene() {
     const box = el('section', null, 'mr-scene');
-    box.append(row(el('strong','整页场景 · 背景'), button('完成', () => { sceneOpen = false; render(); })));
-    field(box, '场景 / 背景', state.scene, v => { state.scene = v; },
-      '例如 quiet sunlit residential street with trees, afternoon',
+    box.append(row(el('strong','Page-wide scene · background'), button('Done', () => { sceneOpen = false; render(); })));
+    field(box, 'Scene / background', state.scene, v => { state.scene = v; },
+      'e.g. quiet sunlit residential street with trees, afternoon',
       { suggest: { scope: 'scene', searchMains: ['scene', 'light'], loadGroups: loadSceneGroups } });
-    field(box, '整页画风', state.style, v => { state.style = v; },
-      '例如 clean anime manga, natural adult anatomy, thin panel borders',
+    field(box, 'Page-wide style', state.style, v => { state.style = v; },
+      'e.g. clean anime manga, natural adult anatomy, thin panel borders',
       { suggest: { scope: 'style', loadGroups: () => loadSubgroups('style') } });
     root.append(box);
   }
@@ -1038,14 +1038,14 @@ app.registerExtension({name:'moss.structured.safe',
     const content=el('section'), enabled=el('input'), present=el('label');
     enabled.type='checkbox'; enabled.checked=record()?.enabled!==false;
     enabled.onchange=()=>change(()=>{edit().enabled=enabled.checked;});
-    present.append(enabled,'本格出场');
-    content.append(row(el('strong',`第 ${position} 格 · ${actor.id}`),present));
+    present.append(enabled,'Appears in this panel');
+    content.append(row(el('strong',`Panel ${position} · ${actor.id}`),present));
     root.append(content);
     // 本格镜头是分格级字段（与角色是否出场无关），所以放在出场开关之前。
     const camNow=state.panels[id];
     const camHas=Object.hasOwn(camNow??{},'camera');
     presetField(content,{
-      label:'本格镜头',
+      label:'Panel camera',
       value:camNow?.camera??'',
       hasKey:camHas,
       presets:SHOT_PRESETS,
@@ -1063,16 +1063,16 @@ app.registerExtension({name:'moss.structured.safe',
         if(v===''){ if(state.panels[id]) delete state.panels[id][key]; return; }
         (state.panels[id]??={})[key]=v;
       };
-      const {head}=field(tail,label,state.panels[id]?.[key]??'',write,'留空 = 沿用整页',opts);
+      const {head}=field(tail,label,state.panels[id]?.[key]??'',write,'Leave blank to inherit page-wide settings',opts);
       const status=el('small');
-      const clear=button('清除',()=>change(()=>{write('');render();}),'清除本格覆盖');
+      const clear=button('清除',()=>change(()=>{write('');render();}),'Clear this panel override');
       clear.className='mr-reset';clear.hidden=!has;
-      status.textContent=has?'本格覆盖':'沿用整页';
+      status.textContent=has?'Panel override':'Inherited from page';
       head.append(status,clear);
     };
-    overrideField('scene','本格场景',{suggest:{scope:'scene',searchMains:['scene','light'],loadGroups:loadSceneGroups}});
+    overrideField('scene','Panel scene',{suggest:{scope:'scene',searchMains:['scene','light'],loadGroups:loadSceneGroups}});
     const styleHas=Object.hasOwn(state.panels[id]??{},'style');
-    const styleBtn=button(styleOpen||styleHas?'收起画风':'本格画风…',()=>{styleOpen=!styleOpen;render();},'本格画风一般用不到，特殊需要时展开');
+    const styleBtn=button(styleOpen||styleHas?'Hide style':'Panel style…',()=>{styleOpen=!styleOpen;render();},'Panel-specific style is rarely needed; expand only when necessary.');
     styleBtn.className='mr-chartoggle';styleBtn.setAttribute('aria-expanded',String(styleOpen||styleHas));
     tail.append(styleBtn);
     if(styleOpen||styleHas)overrideField('style','本格画风',{suggest:{scope:'style',loadGroups:()=>loadSubgroups('style')}});
@@ -1142,7 +1142,7 @@ app.registerExtension({name:'moss.structured.safe',
         full.append(el('div',`G${r.n} ${tag} · ${text}`));
       }
       const source=current();
-      summary.textContent=(source.source==='previous'?`沿用第 ${source.sourcePanel} 格`:source.source==='override'?'本格覆盖':'角色默认')+' · 查看详情';
+      summary.textContent=(source.source==='previous'?`沿用第 ${source.sourcePanel} 格`:source.source==='override'?'Panel override':'角色默认')+' · 查看详情';
     }
     if(mode==='override')field(clothes,'本格服装',record().outfit,v=>{
       setPanelOutfitMode(edit(),'override',v);refreshHistory();

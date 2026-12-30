@@ -32,11 +32,11 @@ async function copyText(text) {
 function statsLine(stats) {
   if (!stats || typeof stats !== "object") return "";
   const parts = [];
-  if (stats.panels != null) parts.push(`分镜 ${stats.panels} 格`);
-  if (stats.texts != null) parts.push(`文本 ${stats.texts} 个`);
-  if (stats.chars != null) parts.push(`提示词 ${stats.chars} 字符`);
-  if (stats.approx_tokens != null) parts.push(`约 ${stats.approx_tokens} tokens（粗估）`);
-  if (stats.layout_chars != null && stats.layout_chars !== stats.chars) parts.push(`布局提示词 ${stats.layout_chars} 字符`);
+  if (stats.panels != null) parts.push(`Panels: ${stats.panels}`);
+  if (stats.texts != null) parts.push(`Text boxes: ${stats.texts}`);
+  if (stats.chars != null) parts.push(`Prompt: ${stats.chars} characters`);
+  if (stats.approx_tokens != null) parts.push(`Approx. ${stats.approx_tokens} tokens`);
+  if (stats.layout_chars != null && stats.layout_chars !== stats.chars) parts.push(`Layout prompt: ${stats.layout_chars} characters`);
   return parts.join(" · ");
 }
 
@@ -53,7 +53,7 @@ function makeButton(text, style = "") {
  */
 function openPreview(opts = {}) {
   closeModal();
-  const title = opts.title || "提示词预览 / 布局检查";
+  const title = opts.title || "Prompt preview / layout checks";
   const tabs = Array.isArray(opts.tabs) ? opts.tabs.filter(t => t && typeof t.text === "string") : [];
   const warnings = Array.isArray(opts.warnings) ? opts.warnings : [];
   const error = opts.error || null;
@@ -72,7 +72,7 @@ function openPreview(opts = {}) {
   h.textContent = title;
   h.style.cssText = "font-weight:bold;color:#ffe08a;flex:1 1 auto;font-size:14px";
   const x = makeButton("×");
-  x.title = "关闭（Esc）";
+  x.title = "Close (Esc)";
   x.style.padding = "0 8px";
   x.onclick = closeModal;
   head.append(h, x);
@@ -108,7 +108,7 @@ function openPreview(opts = {}) {
     body.append(box);
   } else if (!error) {
     const ok = document.createElement("div");
-    ok.textContent = "✓ 未发现布局提醒（越界 / 重叠 / 过长）。"
+    ok.textContent = "✓ No layout warnings (out of bounds, overlaps, or excessive length)."
     ok.style.cssText = "color:#9fe0a7;font-size:12px";
     body.append(ok);
   }
@@ -130,7 +130,7 @@ function openPreview(opts = {}) {
       });
     };
     tabs.forEach((t, i) => {
-      const b = makeButton(t.label || ("版本 " + (i + 1)));
+      const b = makeButton(t.label || ("Version " + (i + 1)));
       b.onclick = () => setTab(i);
       btns.push(b);
       tabRow.append(b);
@@ -149,30 +149,30 @@ function openPreview(opts = {}) {
   const foot = document.createElement("div");
   foot.style.cssText = "display:flex;gap:8px;align-items:center;padding:8px 14px;border-top:1px solid #3a3a48;background:#25252f;flex-wrap:wrap";
   const hint = document.createElement("div");
-  hint.textContent = "提示词为只读预览；修改请回到节点。";
+  hint.textContent = "This is a read-only prompt preview. Return to the node to make changes.";
   hint.style.cssText = "flex:1 1 auto;color:#9a9aa8;font-size:11px";
   foot.append(hint);
   if (tabs.length) {
-    const cp = makeButton("复制当前提示词");
+    const cp = makeButton("Copy current prompt");
     cp.onclick = async () => {
       const okc = await copyText(tabs[current]?.text || "");
-      cp.textContent = okc ? "已复制 ✓" : "复制失败";
-      setTimeout(() => { cp.textContent = "复制当前提示词"; }, 1400);
+      cp.textContent = okc ? "Copied ✓" : "Copy failed";
+      setTimeout(() => { cp.textContent = "Copy current prompt"; }, 1400);
     };
     foot.append(cp);
   }
-  const dg = makeButton("复制诊断信息");
-  dg.title = "复制统计与提醒（不含完整提示词），便于反馈问题";
+  const dg = makeButton("Copy diagnostics");
+  dg.title = "Copy statistics and warnings (not the full prompt) for troubleshooting.";
   dg.onclick = async () => {
-    const lines = [title, statsLine(stats) || "（无统计）"];
-    if (error) lines.push("错误：" + error);
-    for (const w of warnings) lines.push((w.level === "info" ? "[信息] " : "[提醒] ") + String(w.message || ""));
+    const lines = [title, statsLine(stats) || "(no statistics)"];
+    if (error) lines.push("Error: " + error);
+    for (const w of warnings) lines.push((w.level === "info" ? "[Info] " : "[Warning] ") + String(w.message || ""));
     const okc = await copyText(lines.join("\n"));
-    dg.textContent = okc ? "已复制诊断 ✓" : "复制失败";
-    setTimeout(() => { dg.textContent = "复制诊断信息"; }, 1400);
+    dg.textContent = okc ? "Diagnostics copied ✓" : "Copy failed";
+    setTimeout(() => { dg.textContent = "Copy diagnostics"; }, 1400);
   };
   foot.append(dg);
-  const cls = makeButton("关闭");
+  const cls = makeButton("Close");
   cls.onclick = closeModal;
   foot.append(cls);
 

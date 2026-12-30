@@ -262,7 +262,7 @@ function outfitModeFor(record) {
 function setPanelOutfitMode(record, mode, value = '') {
   if (mode === 'inherit') delete record.outfit;
   else if (mode === 'override') record.outfit = value;
-  else throw Error('无效的服装模式');
+  else throw Error('Invalid outfit mode');
   record.outfit_mode = mode;
 }
 function pruneEmptyPanelActor(state,slotId,actorId){
@@ -277,7 +277,7 @@ let radioGroup = 0;
 /** Character-card JSON helpers (export/import). Accepts an array or {characters:[...]}. */
 function normalizeCharacterCards(data){
  const arr=Array.isArray(data)?data:(data&&Array.isArray(data.characters)?data.characters:null);
- if(!arr)return {ok:false,error:'JSON 里没有 characters 数组（应为数组或 {characters:[...]}）'};
+ if(!arr)return {ok:false,error:'JSON must contain a characters array (directly or inside an object)'};
  const out=[],seen=new Set();
  for(const raw of arr){
   if(!raw||typeof raw!=='object')continue;
@@ -290,7 +290,7 @@ function normalizeCharacterCards(data){
   for(const k of ['identity','outfit','action','expression','gaze'])if(Object.prototype.hasOwnProperty.call(raw,k))c[k]=String(raw[k]??'');
   out.push(c);
  }
- if(!out.length)return {ok:false,error:'没有有效人物卡（每张至少要有非空 id）'};
+ if(!out.length)return {ok:false,error:'No valid character cards found (each card needs a non-empty ID)'};
  return {ok:true,cards:out};
 }
 function mergeCharacterCards(existing,incoming){
@@ -316,46 +316,46 @@ function mergeCharacterCards(existing,incoming){
 
 // 下拉预设：存纯英文 tag，前端不解释含义。
 const GAZE_PRESETS = [
-  { zh: '看镜头', tag: 'looking at viewer' },
-  { zh: '看前方', tag: 'looking ahead' },
-  { zh: '看侧面', tag: 'looking to the side' },
-  { zh: '回头看', tag: 'looking back' },
-  { zh: '低头看', tag: 'looking down' },
-  { zh: '抬头看', tag: 'looking up' },
-  { zh: '看向远处', tag: 'looking afar' },
-  { zh: '彼此对视', tag: 'looking at another' },
-  { zh: '闭眼', tag: 'closed eyes' },
-  { zh: '半眯眼', tag: 'half-closed eyes' },
+  { zh: 'Looking at viewer', tag: 'looking at viewer' },
+  { zh: 'Looking ahead', tag: 'looking ahead' },
+  { zh: 'Looking to the side', tag: 'looking to the side' },
+  { zh: 'Looking back', tag: 'looking back' },
+  { zh: 'Looking down', tag: 'looking down' },
+  { zh: 'Looking up', tag: 'looking up' },
+  { zh: 'Looking into the distance', tag: 'looking afar' },
+  { zh: 'Looking at each other', tag: 'looking at another' },
+  { zh: 'Eyes closed', tag: 'closed eyes' },
+  { zh: 'Half-closed eyes', tag: 'half-closed eyes' },
 ];
 const SHOT_PRESETS = [
-  { zh: '大特写', tag: 'close-up' },
-  { zh: '脸部特写', tag: 'face focus' },
-  { zh: '胸像 / 半身', tag: 'upper body' },
-  { zh: '牛仔镜头 / 齐腰', tag: 'cowboy shot' },
-  { zh: '全身', tag: 'full body' },
-  { zh: '俯视', tag: 'from above' },
-  { zh: '仰视', tag: 'from below' },
-  { zh: '背影', tag: 'from behind' },
-  { zh: '正侧面', tag: 'from side' },
-  { zh: '斜角镜头', tag: 'dutch angle' },
+  { zh: 'Close-up', tag: 'close-up' },
+  { zh: 'Face close-up', tag: 'face focus' },
+  { zh: 'Upper body', tag: 'upper body' },
+  { zh: 'Cowboy shot / waist-up', tag: 'cowboy shot' },
+  { zh: 'Full body', tag: 'full body' },
+  { zh: 'From above', tag: 'from above' },
+  { zh: 'From below', tag: 'from below' },
+  { zh: 'From behind', tag: 'from behind' },
+  { zh: 'Side view', tag: 'from side' },
+  { zh: 'Dutch angle', tag: 'dutch angle' },
 ];
 
 // 表情分组只列词库插件（ComfyUI-MOSS-Anima-Vocab-Adapter）自己的子分组，不自带词条，
 // 也不在前端拼检索词——那等于让用户点一下再搜一遍，纯属多余。
 // 全部 = 插件的「表情」子分组；生理反应不进表情，角色 / 梗图词条由 filterVocabTags 剔除。
 const EXPRESSION_GROUPS = [
-  { key: '', zh: '全部', subgroup: 'expression:表情' },
-  { key: 'kaomoji', zh: '颜文字', subgroup: 'expression:颜文字' },
+  { key: '', zh: 'All', subgroup: 'expression:表情' },
+  { key: 'kaomoji', zh: 'Emoticons', subgroup: 'expression:颜文字' },
 ];
 const SUGGEST_PAGE = 12;
 // 身份 / 外貌分组：全部来自词库插件的真实子分组。people:角色 整组不进——里面是
 // name_connection / pairing_name 这类命名关系词和作品专属角色名，角色走「搜角色」。
 const IDENTITY_GROUPS = [
-  { key: 'job', zh: '身份/职业', subgroup: 'people:身份/职业', main: 'people' },
-  { key: 'race', zh: '种族', subgroup: 'people:种族', main: 'people' },
-  { key: 'body', zh: '体型', subgroup: 'people:体型', main: 'people' },
-  { key: 'looks', zh: '外貌', subgroup: 'appearance:身体', main: 'appearance' },
-  { key: 'eyes', zh: '眼睛', subgroup: 'appearance:眼睛', main: 'appearance' },
+  { key: 'job', zh: 'Identity / occupation', subgroup: 'people:身份/职业', main: 'people' },
+  { key: 'race', zh: 'Species', subgroup: 'people:种族', main: 'people' },
+  { key: 'body', zh: 'Body type', subgroup: 'people:体型', main: 'people' },
+  { key: 'looks', zh: 'Appearance', subgroup: 'appearance:身体', main: 'appearance' },
+  { key: 'eyes', zh: 'Eyes', subgroup: 'appearance:眼睛', main: 'appearance' },
 ];
 const SUGGEST_FETCH = 100;      // 插件单次上限
 const MIN_SUGGEST_COUNT = 100;  // 联想条热度门槛（插件浏览门槛是 500，这里放宽以覆盖更多表情/动作词）
@@ -410,7 +410,7 @@ function looksLikeSentence(text) {
 function characterLabel(t) {
   const zh = String((t && (t.translation || t.cn)) || '').trim();
   const tag = String((t && t.tag) || '');
-  return zh ? `${zh} (${tag})` : tag;
+  return tag;
 }
 
 /** Client-side paging, used for keyword search (the plugin's totals count rows
@@ -629,7 +629,7 @@ app.registerExtension({name:'moss.structured.safe',
     bar.hidden = true;
     parent.append(bar);
     const scope = cfg.scope;                      // 'expression' | 'action'
-    let groups = cfg.groups || [{ key: '', zh: '全部' }];
+    let groups = cfg.groups || [{ key: '', zh: 'All' }];
     let group = '', page = 0, r18 = false, timer = 0, serial = 0;
     let items = [], total = 0, pages = 1, status = '';
 
@@ -646,13 +646,13 @@ app.registerExtension({name:'moss.structured.safe',
     const pill = (t) => {
       const text = t.text || t.tag;
       const zh = t.translation || t.cn || '';
-      const b = button(`${zh} (${text})`, () => {
+      const b = button(text, () => {
         const r = insertTagAtSegment(area.value, area.selectionStart, text);
         if(!r.changed) return;
         apply(r.text, r.caret);
         area.focus();
         refresh();
-      }, `${zh} · ${text}${t.post_count ? ' · ' + t.post_count : ''}`);
+      }, `${text}${t.post_count ? ' · ' + t.post_count : ''}`);
       b.className = 'mr-pill';
       if(t.nsfw) b.classList.add('mr-nsfw');
       b.onmousedown = (e) => e.preventDefault();   // keep focus in the textarea
@@ -737,7 +737,7 @@ app.registerExtension({name:'moss.structured.safe',
   async function loadSubgroups(groupId, { all = true } = {}) {
     const cacheKey = groupId + (all ? ':all' : '');
     if(subgroupCache[cacheKey]) return subgroupCache[cacheKey];
-    const out = all ? [{ key: '', zh: '全部' }] : [];
+    const out = all ? [{ key: '', zh: 'All' }] : [];
     try {
       const r = await fetch('/moss_vocab/subgroups?group_id=' + encodeURIComponent(groupId));
       if(r.ok){

@@ -6,7 +6,7 @@
     },
     "class_type": "UNETLoader",
     "_meta": {
-      "title": "UNet加载器"
+      "title": "UNet Loader"
     }
   },
   "2": {
@@ -17,7 +17,7 @@
     },
     "class_type": "CLIPLoader",
     "_meta": {
-      "title": "加载CLIP"
+      "title": "Load CLIP"
     }
   },
   "3": {
@@ -26,7 +26,7 @@
     },
     "class_type": "VAELoader",
     "_meta": {
-      "title": "加载VAE"
+      "title": "Load VAE"
     }
   },
   "4": {
@@ -42,7 +42,7 @@
     },
     "class_type": "CLIPTextEncode",
     "_meta": {
-      "title": "CLIP文本编码"
+      "title": "CLIP Text Encode"
     }
   },
   "5": {
@@ -55,7 +55,7 @@
     },
     "class_type": "CLIPTextEncode",
     "_meta": {
-      "title": "CLIP文本编码"
+      "title": "CLIP Text Encode"
     }
   },
   "7": {
@@ -85,7 +85,7 @@
     },
     "class_type": "KSampler",
     "_meta": {
-      "title": "K采样器"
+      "title": "KSampler"
     }
   },
   "8": {
@@ -101,7 +101,7 @@
     },
     "class_type": "VAEDecode",
     "_meta": {
-      "title": "VAE解码"
+      "title": "VAE Decode"
     }
   },
   "10": {
@@ -115,7 +115,7 @@
     },
     "class_type": "MOSSMangaLayoutEditor",
     "_meta": {
-      "title": "② 画分镜 / 编辑多气泡"
+      "title": "② Manga Layout Editor / Multiple Bubbles"
     }
   },
   "11": {
@@ -131,7 +131,7 @@
     },
     "class_type": "MOSSStructuredPrompt",
     "_meta": {
-      "title": "③ 人物状态（把 selected_panel 改成要重画的格）"
+      "title": "③ Character State (set selected_panel to the panel to redo)"
     }
   },
   "15": {
@@ -147,7 +147,7 @@
     },
     "class_type": "SkipLayerGuidanceDiTSimple",
     "_meta": {
-      "title": "跳过层引导（DiT简化）"
+      "title": "Layer Skip Guidance (simplified DiT)"
     }
   },
   "20": {
@@ -156,7 +156,7 @@
     },
     "class_type": "LoadImage",
     "_meta": {
-      "title": "④ 选择原整页（先复制 workflows/moss_manga_redo_reference.jpg 到 ComfyUI/input；布局须一致）"
+      "title": "④ Select Original Page (copy workflows/moss_manga_redo_reference.jpg to ComfyUI/input; match the layout)"
     }
   },
   "21": {
@@ -173,7 +173,7 @@
     },
     "class_type": "MOSSPanelCrop",
     "_meta": {
-      "title": "⑤ 按所选格 bbox 裁切"
+      "title": "⑤ Crop Selected Panel by Bounding Box"
     }
   },
   "22": {
@@ -189,12 +189,12 @@
     },
     "class_type": "VAEEncode",
     "_meta": {
-      "title": "VAE编码"
+      "title": "VAE Encode"
     }
   },
   "30": {
     "inputs": {
-      "choice": "原图（撤销/不替换）",
+      "choice": "Original (undo / keep unchanged)",
       "protect_text_boxes": true,
       "original": [
         "20",
@@ -211,7 +211,7 @@
     },
     "class_type": "MOSSPanelCandidate",
     "_meta": {
-      "title": "⑥ 候选确认：默认原图；确认后切「采用候选格」再跑，切回即撤销"
+      "title": "⑥ Candidate Confirmation: defaults to original; select “Use candidate panel” to apply or switch back to undo"
     }
   },
   "31": {
@@ -224,7 +224,7 @@
     },
     "class_type": "SaveImage",
     "_meta": {
-      "title": "候选单格（不覆盖原图）"
+      "title": "Candidate Panel (original unchanged)"
     }
   },
   "32": {
@@ -237,7 +237,7 @@
     },
     "class_type": "SaveImage",
     "_meta": {
-      "title": "左右对比：原页 / 候选拼贴"
+      "title": "Side-by-Side Comparison: Original Page / Candidate Composite"
     }
   },
   "33": {
@@ -250,7 +250,7 @@
     },
     "class_type": "SaveImage",
     "_meta": {
-      "title": "所选整页（默认原页）"
+      "title": "Selected Page (original by default)"
     }
   }
 }

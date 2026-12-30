@@ -20,7 +20,7 @@
       "mode": 0,
       "inputs": [
         {
-          "localized_name": "UNet名称",
+          "localized_name": "UNet name",
           "name": "unet_name",
           "type": "COMBO",
           "widget": {
@@ -29,7 +29,7 @@
           "link": null
         },
         {
-          "localized_name": "数据类型",
+          "localized_name": "Data type",
           "name": "weight_dtype",
           "type": "COMBO",
           "widget": {
@@ -40,7 +40,7 @@
       ],
       "outputs": [
         {
-          "localized_name": "模型",
+          "localized_name": "Model",
           "name": "MODEL",
           "type": "MODEL",
           "links": [
@@ -59,7 +59,7 @@
         "unet_name": "moss_image_sft_int8_convrot.safetensors",
         "weight_dtype": "default"
       },
-      "title": "① UNet 加载（MOSS-Image SFT INT8）"
+      "title": "① Load UNet (MOSS-Image SFT INT8)"
     },
     {
       "id": 2,
@@ -77,7 +77,7 @@
       "mode": 0,
       "inputs": [
         {
-          "localized_name": "CLIP名称",
+          "localized_name": "CLIP name",
           "name": "clip_name",
           "type": "COMBO",
           "widget": {
@@ -86,7 +86,7 @@
           "link": null
         },
         {
-          "localized_name": "类型",
+          "localized_name": "Type",
           "name": "type",
           "type": "COMBO",
           "widget": {
@@ -95,7 +95,7 @@
           "link": null
         },
         {
-          "localized_name": "设备",
+          "localized_name": "Device",
           "name": "device",
           "shape": 7,
           "type": "COMBO",
@@ -129,7 +129,7 @@
         "type": "moss_image",
         "device": "default"
       },
-      "title": "② 文本编码器（qwen3.5 · moss_image）"
+      "title": "② Text Encoder (qwen3.5 · moss_image)"
     },
     {
       "id": 3,
@@ -147,7 +147,7 @@
       "mode": 0,
       "inputs": [
         {
-          "localized_name": "vae名称",
+          "localized_name": "VAE name",
           "name": "vae_name",
           "type": "COMBO",
           "widget": {
@@ -280,7 +280,7 @@
           "links": []
         }
       ],
-      "title": "④ 分镜编辑器（拖格子 / 写景别 / 加台词）",
+      "title": "④ Manga Layout Editor (drag panels / set shots / add dialogue)",
       "properties": {
         "Node name for S&R": "MOSSMangaLayoutEditor"
       },
@@ -325,7 +325,7 @@
           "link": 2
         },
         {
-          "localized_name": "文本",
+          "localized_name": "Text",
           "name": "text",
           "type": "STRING",
           "widget": {
@@ -336,7 +336,7 @@
       ],
       "outputs": [
         {
-          "localized_name": "条件",
+          "localized_name": "Condition",
           "name": "CONDITIONING",
           "type": "CONDITIONING",
           "links": [
@@ -353,7 +353,7 @@
       "widgets_values_named": {
         "text": ""
       },
-      "title": "⑥ 正向（直接来自 ④）"
+      "title": "⑥ Positive Conditioning (direct from ④)"
     },
     {
       "id": 5,
@@ -377,7 +377,7 @@
           "link": 4
         },
         {
-          "localized_name": "文本",
+          "localized_name": "Text",
           "name": "text",
           "type": "STRING",
           "widget": {
@@ -388,7 +388,7 @@
       ],
       "outputs": [
         {
-          "localized_name": "条件",
+          "localized_name": "Condition",
           "name": "CONDITIONING",
           "type": "CONDITIONING",
           "links": [
@@ -405,7 +405,7 @@
       "widgets_values_named": {
         "text": "nsfw, nudity, underwear, sexualization, artist signature, website watermark, logo, worst quality, lowres, bad anatomy, extra limbs, extra characters"
       },
-      "title": "⑤ 负向"
+      "title": "⑤ Negative Conditioning"
     },
     {
       "id": 15,
@@ -423,13 +423,13 @@
       "mode": 0,
       "inputs": [
         {
-          "localized_name": "模型",
+          "localized_name": "Model",
           "name": "model",
           "type": "MODEL",
           "link": 5
         },
         {
-          "localized_name": "双层",
+          "localized_name": "Dual layer",
           "name": "double_layers",
           "type": "STRING",
           "widget": {
@@ -438,7 +438,7 @@
           "link": null
         },
         {
-          "localized_name": "单层",
+          "localized_name": "Single layer",
           "name": "single_layers",
           "type": "STRING",
           "widget": {
@@ -447,7 +447,7 @@
           "link": null
         },
         {
-          "localized_name": "开始百分比",
+          "localized_name": "Start percentage",
           "name": "start_percent",
           "type": "FLOAT",
           "widget": {
@@ -456,7 +456,7 @@
           "link": null
         },
         {
-          "localized_name": "结束百分比",
+          "localized_name": "End percentage",
           "name": "end_percent",
           "type": "FLOAT",
           "widget": {
@@ -467,7 +467,7 @@
       ],
       "outputs": [
         {
-          "localized_name": "模型",
+          "localized_name": "Model",
           "name": "MODEL",
           "type": "MODEL",
           "links": [
@@ -490,7 +490,7 @@
         "start_percent": 0,
         "end_percent": 0.5
       },
-      "title": "⑦ 跳层引导（单层 22）"
+      "title": "⑦ Layer Skip Guidance (single layer 22)"
     },
     {
       "id": 7,
@@ -508,31 +508,31 @@
       "mode": 0,
       "inputs": [
         {
-          "localized_name": "模型",
+          "localized_name": "Model",
           "name": "model",
           "type": "MODEL",
           "link": 6
         },
         {
-          "localized_name": "正面条件",
+          "localized_name": "Positive conditioning",
           "name": "positive",
           "type": "CONDITIONING",
           "link": 7
         },
         {
-          "localized_name": "负面条件",
+          "localized_name": "Negative conditioning",
           "name": "negative",
           "type": "CONDITIONING",
           "link": 8
         },
         {
-          "localized_name": "Latent图像",
+          "localized_name": "Latent image",
           "name": "latent_image",
           "type": "LATENT",
           "link": 13
         },
         {
-          "localized_name": "种子",
+          "localized_name": "Seed",
           "name": "seed",
           "type": "INT",
           "widget": {
@@ -541,7 +541,7 @@
           "link": null
         },
         {
-          "localized_name": "步数",
+          "localized_name": "Steps",
           "name": "steps",
           "type": "INT",
           "widget": {
@@ -559,7 +559,7 @@
           "link": null
         },
         {
-          "localized_name": "采样器名称",
+          "localized_name": "Sampler name",
           "name": "sampler_name",
           "type": "COMBO",
           "widget": {
@@ -568,7 +568,7 @@
           "link": null
         },
         {
-          "localized_name": "调度器",
+          "localized_name": "Scheduler",
           "name": "scheduler",
           "type": "COMBO",
           "widget": {
@@ -577,7 +577,7 @@
           "link": null
         },
         {
-          "localized_name": "降噪",
+          "localized_name": "Denoise",
           "name": "denoise",
           "type": "FLOAT",
           "widget": {
@@ -617,7 +617,7 @@
         "scheduler": "simple",
         "denoise": 1
       },
-      "title": "⑨ 采样（25 步 / CFG 2.5）"
+      "title": "⑨ Sampling (25 steps / CFG 2.5)"
     },
     {
       "id": 8,
@@ -649,7 +649,7 @@
       ],
       "outputs": [
         {
-          "localized_name": "图像",
+          "localized_name": "Image",
           "name": "IMAGE",
           "type": "IMAGE",
           "links": [
@@ -660,7 +660,7 @@
       "properties": {
         "Node name for S&R": "VAEDecode"
       },
-      "title": "⑩ VAE 解码"
+      "title": "⑩ VAE Decode"
     },
     {
       "id": 6,
@@ -728,7 +728,7 @@
         "height": 1280,
         "batch_size": 1
       },
-      "title": "⑧ 空 Latent（宽高来自 ④）"
+      "title": "⑧ Empty Latent (dimensions from ④)"
     },
     {
       "id": 9,
@@ -746,13 +746,13 @@
       "mode": 0,
       "inputs": [
         {
-          "localized_name": "图片",
+          "localized_name": "Image",
           "name": "images",
           "type": "IMAGE",
           "link": 14
         },
         {
-          "localized_name": "文件名前缀",
+          "localized_name": "Filename prefix",
           "name": "filename_prefix",
           "type": "STRING",
           "widget": {
@@ -769,7 +769,7 @@
           "links": null
         }
       ],
-      "title": "⑪ 保存整页",
+      "title": "⑪ Save full page",
       "properties": {
         "Node name for S&R": "SaveImage"
       },
@@ -796,12 +796,12 @@
       "mode": 0,
       "inputs": [],
       "outputs": [],
-      "title": "说明：只用分镜编辑器的最简链路",
+      "title": "Guide: Minimal workflow using only the layout editor",
       "properties": {
         "Node name for S&R": "Note"
       },
       "widgets_values": [
-        "【怎么用 / How to use】\n\n1. 初始为四格等分。点击选中后可拖动移动，拖动右下角可缩放大小。\n   格子越大，模型能容纳的内容越丰富；格子压扁时，会自动收成半身构图。\n   Starts as four equal panels. Click to select, drag to move, and drag the\n   bottom-right corner to resize. A larger panel fits more detail; a shorter\n   one makes the model crop to a half-body shot.\n\n2. 页宽 / 页高决定整页画布尺寸。不要盲目拉大：显存吃紧容易报错，构图也容易松散。\n   实测 896 x 1280 的竖版单页最稳。\n   Page width / height set the canvas size. Don't oversize it: running out of\n   VRAM breaks the run, and composition tends to fall apart. 896 x 1280\n   portrait is the tested sweet spot.\n\n3. ④ 面板顶部「整页设置」里的角色标签控制整页人物（节点上不再重复显示该框）。\n   多个角色用英文逗号隔开，例如 aris_(blue_archive), yuuka_(blue_archive)；\n   建议先使用模型能稳定识别的标签。若想让某格只出现其中一人，只把该格下方的\n   「角色」栏填成她的标签即可。\n   The characters tag in the page-settings block of ④ controls everyone on the\n   page. Separate multiple tags with commas, e.g. aris_(blue_archive),\n   yuuka_(blue_archive). To show only one of them in a panel, put just that tag\n   in that panel's own character field.\n\n4. 画布上方工具条提供标准漫画版式：选好后点左侧「套用版式」即可整套替换；\n   也可以用「+格子 / -格子」增减格数，再拖出需要的比例。\n   The toolbar above the canvas holds standard manga layouts. Pick one and\n   click \"Apply preset\" to swap the whole page; or use \"+格子 / -格子\" to add\n   or remove panels, then drag them into the proportions you want.\n\n5. 「整页设置」里的画风标签留空 = 沿用角色标签自带画风；如需指定可自行填写，\n   例如 watercolor, soft colors / flat color, cel shading / black and white manga, screentone。\n   Leave the style field in page settings empty to keep the style that comes\n   with the character tag; fill it in to force one, e.g. watercolor, soft\n   colors or black and white manga.\n   整体风景 = 整页共用背景（写英文）。不要把「五格 / 2x2 / 白边」这类版式描述\n   填进去，版式由格子的坐标决定。\n   Page caption = the background shared by all panels (English). Do not put\n   layout wording such as \"five panels\" or \"2x2\" there — the panel geometry\n   decides that.\n\n提示 / Notes\n- 首次使用，请先在三个加载器里重新选择模型文件。\n  On first run, re-select the three model files in the loaders.\n- 需要人物跨格一致性锁定时，改用 moss_manga_page.json（会多一个「人物状态」节点）。\n  For cross-panel identity lock, use moss_manga_page.json instead — it adds a\n  character-state node.\n- 改完分镜后点 ④ 的「检查/提示词」，可查看最终提示词、字符/约 token 估算与\n  越界/重叠/过长提醒（只读，不阻止跨格气泡）。\n  After editing the layout, click \"检查/提示词\" on ④ to inspect the final\n  prompt, character/approx. token counts, and out-of-bounds/overlap/length\n  warnings (read-only; cross-panel speech bubbles are still allowed)."
+        "How to use\n\n1. The workflow starts with four equal panels. Click a panel to select it, drag to move it, and drag its bottom-right corner to resize it. Larger panels can hold more detail; very short panels tend to produce half-body compositions.\n\n2. Page width and page height set the full canvas dimensions. Avoid making the canvas unnecessarily large: high resolutions can exhaust VRAM and make composition less consistent. Portrait 896 × 1280 is the tested starting point.\n\n3. The Characters field in the Page Settings section at the top of ④ controls which characters appear across the page. Separate multiple tags with English commas, for example aris_(blue_archive), yuuka_(blue_archive). Prefer tags the model recognizes reliably. To show only one character in a panel, enter only that character's tag in that panel's Characters field.\n\n4. The toolbar above the canvas contains standard manga layouts. Choose one and click Apply Preset to replace the page layout. You can also use + Panel / − Panel to add or remove panels, then drag them into the proportions you want.\n\n5. Leave the Style field in Page Settings empty to keep the style implied by the character tags. Fill it in to specify a style, for example watercolor, soft colors; flat color, cel shading; or black and white manga, screentone.\nPage Caption describes the background shared by the whole page. Write it in English. Do not put layout descriptions such as “five panels”, “2×2”, or “white gutters” there; the panel coordinates determine the layout.\n\nNotes\n- On first use, select the model files again in all three loader nodes.\n- For cross-panel character consistency, use moss_manga_page.json instead; it adds a Character State node.\n- After editing the layout, click Check / prompt at the top of ④ to review the final prompt, character count, approximate token count, and out-of-bounds, overlap, or length warnings. The preview is read-only and does not prevent intentional cross-panel speech bubbles."
       ],
       "widgets_values_named": {
         "text": "【怎么用 / How to use】\n\n1. 初始是四格等分。点选后可拖动移动，拖右下角缩放。\n   格子越大，模型能塞进去的内容越丰富；格子压扁，会自动收成半身。\n   Starts as four equal panels. Click to select, drag to move, drag the\n   bottom-right corner to resize. A larger panel fits more content; a short\n   one makes the model crop to a half-body shot.\n\n2. 页宽 / 页高决定整页画布。别盲目拉大：显存吃紧会爆，构图也容易散。\n   实测 896 x 1280 的竖版单页最稳。\n   Page width / height set the canvas. Don't oversize it: running out of VRAM\n   breaks the run, and composition tends to fall apart. 896 x 1280 portrait\n   is the tested sweet spot.\n\n3. ④ 面板顶部「整页设置」里的角色标签控制整页人物（节点上不再重复显示该框）。多个角色用逗号隔开，例如\n   aris_(blue_archive), yuuka_(blue_archive)；先用模型确实认得出的标签。\n   想让某一格只出现其中一人，就把那一格下方的「角色」栏只填她。\n   The characters tag in the page-settings block of ④ drives everyone on the page. Separate multiple tags with\n   commas, e.g. aris_(blue_archive), yuuka_(blue_archive). To show only one of\n   them in a panel, put just that tag in that panel's own character field.\n\n4. 上方工具条是标准漫画版式：选好后点左侧「套用版式」即可整套换样；\n   也能用「+格子 / -格子」增减格数，再拖成需要的大小。\n   The toolbar above the canvas holds standard manga layouts. Pick one and\n   click \"Apply preset\" to swap the whole page; or use \"+格子 / -格子\" to add\n   and remove panels, then drag them into the proportions you want.\n\n5. 「整页设置」里的画风标签留空 = 用角色标签自带的画风；想指定就自己填，例如\n   watercolor, soft colors / flat color, cel shading / black and white manga, screentone。\n   Leave the style field in page settings empty to keep the style that comes with the character\n   tag; fill it in to force one, e.g. watercolor, soft colors or black and white manga.\n   整体风景 = 整页共用背景（写英文）。别把「五格 / 2x2 / 白边」这类版式描述填进去，\n   版式由格子的坐标决定。\n   Page caption = the background shared by all panels (English). Do not put layout\n   wording such as \"five panels\" or \"2x2\" there - the panel geometry decides that.\n\n提示 / Notes\n- 第一次使用，先在三个加载器里重选模型文件。\n  On first run, re-select the three model files in the loaders.\n- 需要人物跨格锁定，改用 moss_manga_page.json（多一个「人物状态」节点）。\n  For cross-panel identity lock, use moss_manga_page.json instead - it adds a\n  character-state node."
@@ -919,7 +919,7 @@
   "groups": [
     {
       "id": 1,
-      "title": "① 选词（用户原Anima界面）",
+      "title": "① Vocabulary Search (Anima interface)",
       "bounding": [
         -1550,
         -75,
@@ -931,7 +931,7 @@
     },
     {
       "id": 2,
-      "title": "②③ 分镜 / 人物 / 精确绑定",
+      "title": "②③ Layout / Character State / Precise Bindings",
       "bounding": [
         -1060,
         -75,
@@ -943,7 +943,7 @@
     },
     {
       "id": 3,
-      "title": "④⑤ 生成与输出",
+      "title": "④⑤ Generation and Output",
       "bounding": [
         410,
         -75,

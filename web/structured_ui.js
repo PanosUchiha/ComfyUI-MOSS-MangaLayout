@@ -1,6 +1,8 @@
 import { app } from '../../scripts/app.js';
 const BUILD='v1.5.0';
 const PANEL_SELECTED_EVENT = 'moss-manga-panel-selected';
+const UI_LANGUAGE_KEY = 'moss_manga_ui_language';
+const UI_LANGUAGE_EVENT = 'moss-manga-ui-language-change';
 
 /** ComfyUI 0.44 (frontend 1.57.x) migrateWidgetsValues drops the first saved
  *  widget value when widgets_values.length equals the forceInput-expanded
@@ -262,7 +264,7 @@ function outfitModeFor(record) {
 function setPanelOutfitMode(record, mode, value = '') {
   if (mode === 'inherit') delete record.outfit;
   else if (mode === 'override') record.outfit = value;
-  else throw Error('无效的服装模式');
+  else throw Error('Invalid outfit mode');
   record.outfit_mode = mode;
 }
 function pruneEmptyPanelActor(state,slotId,actorId){
@@ -277,7 +279,7 @@ let radioGroup = 0;
 /** Character-card JSON helpers (export/import). Accepts an array or {characters:[...]}. */
 function normalizeCharacterCards(data){
  const arr=Array.isArray(data)?data:(data&&Array.isArray(data.characters)?data.characters:null);
- if(!arr)return {ok:false,error:'JSON 里没有 characters 数组（应为数组或 {characters:[...]}）'};
+ if(!arr)return {ok:false,error:'JSON must contain a characters array (directly or inside an object)'};
  const out=[],seen=new Set();
  for(const raw of arr){
   if(!raw||typeof raw!=='object')continue;
@@ -290,7 +292,7 @@ function normalizeCharacterCards(data){
   for(const k of ['identity','outfit','action','expression','gaze'])if(Object.prototype.hasOwnProperty.call(raw,k))c[k]=String(raw[k]??'');
   out.push(c);
  }
- if(!out.length)return {ok:false,error:'没有有效人物卡（每张至少要有非空 id）'};
+ if(!out.length)return {ok:false,error:'No valid character cards found (each card needs a non-empty ID)'};
  return {ok:true,cards:out};
 }
 function mergeCharacterCards(existing,incoming){
@@ -316,46 +318,46 @@ function mergeCharacterCards(existing,incoming){
 
 // 下拉预设：存纯英文 tag，前端不解释含义。
 const GAZE_PRESETS = [
-  { zh: '看镜头', tag: 'looking at viewer' },
-  { zh: '看前方', tag: 'looking ahead' },
-  { zh: '看侧面', tag: 'looking to the side' },
-  { zh: '回头看', tag: 'looking back' },
-  { zh: '低头看', tag: 'looking down' },
-  { zh: '抬头看', tag: 'looking up' },
-  { zh: '看向远处', tag: 'looking afar' },
-  { zh: '彼此对视', tag: 'looking at another' },
-  { zh: '闭眼', tag: 'closed eyes' },
-  { zh: '半眯眼', tag: 'half-closed eyes' },
+  { zh: 'Looking at viewer', tag: 'looking at viewer' },
+  { zh: 'Looking ahead', tag: 'looking ahead' },
+  { zh: 'Looking to the side', tag: 'looking to the side' },
+  { zh: 'Looking back', tag: 'looking back' },
+  { zh: 'Looking down', tag: 'looking down' },
+  { zh: 'Looking up', tag: 'looking up' },
+  { zh: 'Looking into the distance', tag: 'looking afar' },
+  { zh: 'Looking at each other', tag: 'looking at another' },
+  { zh: 'Eyes closed', tag: 'closed eyes' },
+  { zh: 'Half-closed eyes', tag: 'half-closed eyes' },
 ];
 const SHOT_PRESETS = [
-  { zh: '大特写', tag: 'close-up' },
-  { zh: '脸部特写', tag: 'face focus' },
-  { zh: '胸像 / 半身', tag: 'upper body' },
-  { zh: '牛仔镜头 / 齐腰', tag: 'cowboy shot' },
-  { zh: '全身', tag: 'full body' },
-  { zh: '俯视', tag: 'from above' },
-  { zh: '仰视', tag: 'from below' },
-  { zh: '背影', tag: 'from behind' },
-  { zh: '正侧面', tag: 'from side' },
-  { zh: '斜角镜头', tag: 'dutch angle' },
+  { zh: 'Close-up', tag: 'close-up' },
+  { zh: 'Face close-up', tag: 'face focus' },
+  { zh: 'Upper body', tag: 'upper body' },
+  { zh: 'Cowboy shot / waist-up', tag: 'cowboy shot' },
+  { zh: 'Full body', tag: 'full body' },
+  { zh: 'From above', tag: 'from above' },
+  { zh: 'From below', tag: 'from below' },
+  { zh: 'From behind', tag: 'from behind' },
+  { zh: 'Side view', tag: 'from side' },
+  { zh: 'Dutch angle', tag: 'dutch angle' },
 ];
 
 // 表情分组只列词库插件（ComfyUI-MOSS-Anima-Vocab-Adapter）自己的子分组，不自带词条，
 // 也不在前端拼检索词——那等于让用户点一下再搜一遍，纯属多余。
 // 全部 = 插件的「表情」子分组；生理反应不进表情，角色 / 梗图词条由 filterVocabTags 剔除。
 const EXPRESSION_GROUPS = [
-  { key: '', zh: '全部', subgroup: 'expression:表情' },
-  { key: 'kaomoji', zh: '颜文字', subgroup: 'expression:颜文字' },
+  { key: '', zh: 'All', subgroup: 'expression:表情' },
+  { key: 'kaomoji', zh: 'Emoticons', subgroup: 'expression:颜文字' },
 ];
 const SUGGEST_PAGE = 12;
 // 身份 / 外貌分组：全部来自词库插件的真实子分组。people:角色 整组不进——里面是
 // name_connection / pairing_name 这类命名关系词和作品专属角色名，角色走「搜角色」。
 const IDENTITY_GROUPS = [
-  { key: 'job', zh: '身份/职业', subgroup: 'people:身份/职业', main: 'people' },
-  { key: 'race', zh: '种族', subgroup: 'people:种族', main: 'people' },
-  { key: 'body', zh: '体型', subgroup: 'people:体型', main: 'people' },
-  { key: 'looks', zh: '外貌', subgroup: 'appearance:身体', main: 'appearance' },
-  { key: 'eyes', zh: '眼睛', subgroup: 'appearance:眼睛', main: 'appearance' },
+  { key: 'job', zh: 'Identity / occupation', subgroup: 'people:身份/职业', main: 'people' },
+  { key: 'race', zh: 'Species', subgroup: 'people:种族', main: 'people' },
+  { key: 'body', zh: 'Body type', subgroup: 'people:体型', main: 'people' },
+  { key: 'looks', zh: 'Appearance', subgroup: 'appearance:身体', main: 'appearance' },
+  { key: 'eyes', zh: 'Eyes', subgroup: 'appearance:眼睛', main: 'appearance' },
 ];
 const SUGGEST_FETCH = 100;      // 插件单次上限
 const MIN_SUGGEST_COUNT = 100;  // 联想条热度门槛（插件浏览门槛是 500，这里放宽以覆盖更多表情/动作词）
@@ -405,12 +407,9 @@ function looksLikeSentence(text) {
   return (s.match(/\s+/g) || []).length >= 3;
 }
 
-/** 角色按钮文案：中文名在前、原始 tag 在后；词库没给中文名时只显示 tag。
- *  写入的永远是 tag 本身——括号在提示词里会被当成权重语法。 */
+/** Character buttons show the canonical tag; only the raw tag is inserted. */
 function characterLabel(t) {
-  const zh = String((t && (t.translation || t.cn)) || '').trim();
-  const tag = String((t && t.tag) || '');
-  return zh ? `${zh} (${tag})` : tag;
+  return String((t && t.tag) || '');
 }
 
 /** Client-side paging, used for keyword search (the plugin's totals count rows
@@ -565,6 +564,100 @@ app.registerExtension({name:'moss.structured.safe',
  const sw=node.widgets.find(w=>w.name==='state_json'),pw=node.widgets.find(w=>w.name==='selected_panel'),tw=node.widgets.find(w=>w.name==='vocab_transfer'),bw=node.widgets.find(w=>w.name==='transfer_binding_json');
   const root = document.createElement('div');
   root.className = 'moss-roles';
+  node.properties = node.properties || {};
+  let uiLanguage = (node.properties.moss_ui_language === 'zh' || node.properties.moss_ui_language === 'en')
+    ? node.properties.moss_ui_language
+    : (() => { try { return window.localStorage.getItem(UI_LANGUAGE_KEY) === 'zh' ? 'zh' : 'en'; } catch (_) { return 'en'; } })();
+  const UI_ZH = {
+    'Character state':'人物绑定','Undo':'撤销','Redo':'重做','More ▾':'更多 ▾','Hide ▴':'收起 ▴',
+    'Done':'完成','Character':'角色','Current panel':'当前格','Select a panel':'请选择分格',
+    'Edit character profile':'编辑角色资料','Character profile · page-wide':'人物资料（整页）',
+    'Identity / appearance':'身份 / 外观','Default outfit':'默认服装','Used until changed':'未换装时使用',
+    'Character’s defining features':'角色外观特征','Default action':'默认动作','Default expression':'默认表情','Default gaze':'默认视线',
+    'Legacy defaults (page-wide action / expression / gaze)':'兼容旧版默认值（整页动作 / 表情 / 视线）',
+    'Page-wide scene · background':'整页场景 · 背景','Scene / background':'场景 / 背景','Page-wide style':'整页画风',
+    'Appears in this panel':'本格出场','Panel':'分格','Action':'动作','Expression':'表情','Gaze':'视线',
+    'Scene':'场景','Clothing':'服装','Outfit':'服装','Inherit':'沿用','View clothing details':'查看服装详情',
+    'View details':'查看详情','Panel override':'本格覆盖','Inherited from page':'沿用整页','Character default':'角色默认',
+    'Default':'默认','Cleared':'已置空','Reset to default':'恢复默认','Add character':'+ 新角色',
+    'Check / final prompt':'检查 / 最终提示词','Import character cards':'导入人物卡','Export character cards':'导出人物卡',
+    'Raw JSON':'原始 JSON','Hide raw JSON':'收起原始 JSON','Apply JSON':'应用 JSON',
+    'Hide vocabulary and bindings':'收起词库与绑定','Vocabulary and Anima link binding':'词库与 Anima 连线绑定',
+    'Search characters':'搜索角色','Search anime characters (category 4; search only)':'搜索动漫角色（分类 4；仅搜索）',
+    'Character name or tag (English or Chinese): Hatsune Miku / sakurako':'角色名称或标签（英文或中文）：Hatsune Miku / sakurako',
+    'Enter at least 2 characters':'至少输入 2 个字符','Searching…':'正在搜索…','No matching characters':'没有找到匹配角色',
+    'Previous':'上一页','‹ Previous':'‹ 上一页','Next ›':'下一页 ›','Next page':'下一页',
+    'Copy current prompt':'复制当前提示词','Copy diagnostics':'复制诊断信息',
+    'Copy statistics and warnings (not the full prompt) for troubleshooting.':'复制统计信息和警告（不含完整提示词）以便排查问题。',
+    'This is a read-only prompt preview. Return to the node to make changes.':'这是只读提示词预览。返回节点进行修改。',
+    'Final prompt / checks':'最终提示词 / 检查','Final prompt':'最终提示词','Single-panel redo prompt':'单格重绘提示词',
+    'e.g. quiet sunlit residential street with trees, afternoon':'例如：安静的住宅街道、树木与午后阳光',
+    'e.g. clean anime manga, natural adult anatomy, thin panel borders':'例如：干净的动漫漫画风格、自然成年人体比例、细面板边框',
+    'Page-wide scene, background, and style':'整页场景、背景与画风',
+    'Select a panel in the upstream layout editor to sync the current panel. Use ✎ to edit page-wide character details. Action, expression, and gaze apply only to the current panel. Outfits carry forward in panel creation order; leave an outfit override blank to clear its description.':'在上游分镜编辑器中选择分格以同步当前格。使用 ✎ 编辑整页角色资料。动作、表情和视线仅作用于当前格。服装按分格创建顺序沿用；将本格服装覆盖留空可清除其描述。',
+    'Enter an English tag':'输入英文标签','Not specified (empty)':'未指定（空）','Custom input…':'自定义输入…',
+    'Invalid structure: characters must be an array of objects with unique, non-empty IDs; panels and actors must be objects.':'结构无效：characters 必须是 id 非空且唯一的对象数组；panels 和 actors 必须是对象。',
+    'Invalid character data: ensure characters contains objects with unique, non-empty IDs and panels has a valid structure. Repair the raw JSON.':'人物数据无效：请确认 characters 包含 id 非空且唯一的对象，且 panels 结构有效。请修复原始 JSON。',
+    'Vocabulary unavailable':'词库不可用','Vocabulary unavailable:':'词库不可用：',
+    'Failed to import character cards:':'导入人物卡失败：',
+    'Could not find the upstream layout editor (layout_prompt is not connected or does not come from a layout-editor node).':'找不到上游分镜编辑器（layout_prompt 未连接，或来源不是分镜编辑器节点）。',
+    'The upstream node is the legacy script node, which is not supported by the final-prompt preview. Use the layout-editor workflow instead.':'上游节点是旧版脚本节点，最终提示词预览不支持它。请改用分镜编辑器工作流。',
+    'The upstream layout editor has no layout_json data.':'上游分镜编辑器没有 layout_json 数据。',
+    'Interface language':'界面语言','+ Add character':'＋ 新角色',
+    'Show / hide R18 tags':'显示 / 隐藏 R18 标签','No matching tags':'没有匹配标签','Previous page':'上一页',
+    'Show all':'显示全部','Hide R18':'隐藏 R18','R18 only':'仅显示 R18','Exact search':'精准搜索','Browse categories':'浏览分类',
+    'Search mode':'搜索模式','Content filter':'内容过滤','Unrecognized category':'无法识别的分类',
+    'Optional':'可选','Clear':'清除','Clear this panel override':'清除本格覆盖',
+    'Leave blank to inherit page-wide settings':'留空表示沿用整页设置',
+    'Hide style':'收起画风','Panel style…':'本格画风…',
+    'Panel-specific style is rarely needed; expand only when necessary.':'通常不需要单独设置本格画风；特殊情况再展开。',
+    'View outfit history':'查看服装历史','Panel outfit':'本格服装','This panel':'本格',
+    'Insert scope':'插入范围','Insert into':'插入到','Upstream buffer tags':'上游缓冲标签',
+    'Append buffer tags':'追加缓冲标签','Replace with buffer tags':'替换为缓冲标签',
+    'Append to target during generation':'生成时追加到目标','Disable link binding':'停用连线绑定',
+    'Search the general vocabulary':'搜索通用词库','Page-wide':'整页','All':'全部',
+    'Actions':'动作','Expressions':'表情','Emoticons':'颜文字','Scenes':'场景','Lighting':'光线',
+    'Atmosphere & weather':'氛围与天气','Weather':'天气','Time':'时间','Accessories':'配饰',
+    'Held items':'持有物品','Weapons':'武器','Identity / occupation':'身份 / 职业','Species':'种族',
+    'Body type':'体型','Appearance':'外观','Body':'身体','Eyes':'眼睛','Colors':'颜色',
+    'Hairstyles':'发型','Indoors':'室内','Outdoors':'室外','Indoor / outdoor':'室内 / 室外',
+    'Default Action':'默认动作','Default Expression':'默认表情','Default Gaze':'默认视线',
+    'Bubble text':'气泡文字','Speaker (optional)':'说话人（可选）',
+    'Panel description: shot size, camera angle, and background':'本格描述：景别、机位和背景',
+    'Character panel render failed:':'人物面板渲染失败：',
+    'Leave blank to remove the outfit description':'留空表示清除服装描述',
+    'Character identity':'角色身份','Page scene':'整页场景','Page style':'整页画风','Panel camera':'本格镜头',
+    'Override':'覆盖','Inherited':'沿用','(no description)':'（无描述）',
+    'Not bound':'未绑定','Invalid binding JSON':'绑定 JSON 无效',
+    'Optional vocabulary plugin is not installed':'未安装可选词库插件',
+    'Invalid vocabulary response':'词库响应无效'
+  };
+  const uiText = (value) => {
+    const text = String(value ?? '');
+    if (uiLanguage !== 'zh') return text;
+    if (UI_ZH[text] != null) return UI_ZH[text];
+    let m = text.match(/^Panel (\d+) · (.+)$/);
+    if (m) return `第 ${m[1]} 格 · ${m[2]}`;
+    m = text.match(/^Panel (\d+)$/);
+    if (m) return `第 ${m[1]} 格`;
+    m = text.match(/^Inherited from panel (\d+)$/);
+    if (m) return `沿用第 ${m[1]} 格`;
+    if (text.startsWith('Vocabulary unavailable: ')) return '词库不可用：' + uiText(text.slice('Vocabulary unavailable: '.length));
+    if (text.startsWith('Failed to import character cards: ')) return '导入人物卡失败：' + text.slice('Failed to import character cards: '.length);
+    if (text.startsWith('Show only: ')) return '仅显示：' + uiText(text.slice('Show only: '.length));
+    m = text.match(/^(\d+) characters found$/);
+    if (m) return `找到 ${m[1]} 个角色`;
+    m = text.match(/^(\d+) tags returned$/);
+    if (m) return `返回 ${m[1]} 个标签`;
+    m = text.match(/^Page (\d+) \/ (\d+) · (\d+) tags$/);
+    if (m) return `第 ${m[1]} / ${m[2]} 页 · ${m[3]} 个标签`;
+    m = text.match(/^Panel ID (\d+)$/);
+    if (m) return `分格 ID ${m[1]}`;
+    m = text.match(/^G(\d+) (Override|Default|Inherited)(?: · (.*))?$/);
+    if (m) return `第 ${m[1]} 格 ${uiText(m[2])}${m[3] ? ' · ' + m[3] : ''}`;
+    if (text.startsWith('Panel ')) return text.replace(/^Panel /, '分格 ');
+    return text;
+  };
   const radioName = 'moss-outfit-' + (++radioGroup);
   let state, actorId = '', history = [], future = [], previewBusy = false, suppressRender = false;
   let profileOpen = false, sceneOpen = false, styleOpen = false, toolsOpen = false, vocabOpen = false, historyOpen = false, rawOpen = false;
@@ -581,25 +674,25 @@ app.registerExtension({name:'moss.structured.safe',
   function undo(from, to) { if(from.length){ to.push(sw.value); commit(from.pop(), true); } }
   function el(tag, text, cls) {
     const e = document.createElement(tag);
-    if (text != null) e.textContent = text;
+    if (text != null) e.textContent = uiText(text);
     if (cls) e.className = cls;
     return e;
   }
   function button(text, fn, title = text) {
-    const b = el('button',text); b.type = 'button'; b.title = title;
-    b.setAttribute('aria-label',title); b.onclick = e => { e.preventDefault(); fn(); };
+    const b = el('button',text); b.type = 'button'; b.title = uiText(title);
+    b.setAttribute('aria-label',uiText(title)); b.onclick = e => { e.preventDefault(); fn(); };
     return b;
   }
-  function row(...children) { const r = el('div',null,'mr-row'); r.append(...children); return r; }
+  function row(...children) { const r = el('div',null,'mr-row'); r.append(...children.map(c => typeof c === 'string' ? uiText(c) : c)); return r; }
   function select(label, entries, value, fn) {
-    const s = el('select'); s.setAttribute('aria-label',label);
+    const s = el('select'); s.setAttribute('aria-label',uiText(label));
     for(const [v,t] of entries){ const opt = el('option',t); opt.value = v; s.append(opt); }
     s.value = value; s.onchange = () => fn(s.value); return s;
   }
   function field(parent, label, value, write, hint = '', opts = null) {
     const area = el('textarea'), head = row(el('span',label));
-    area.rows = 1; area.value = value ?? ''; area.placeholder = hint;
-    area.setAttribute('aria-label',label);
+    area.rows = 1; area.value = value ?? ''; area.placeholder = uiText(hint);
+    area.setAttribute('aria-label',uiText(label));
     let started = false;
     const fit = () => { area.style.height = 'auto'; area.style.height = Math.min(120,Math.max(34,area.scrollHeight+2))+'px'; };
     // Click-to-insert path: same undo grouping as typing, but the DOM stays alive
@@ -629,7 +722,7 @@ app.registerExtension({name:'moss.structured.safe',
     bar.hidden = true;
     parent.append(bar);
     const scope = cfg.scope;                      // 'expression' | 'action'
-    let groups = cfg.groups || [{ key: '', zh: '全部' }];
+    let groups = cfg.groups || [{ key: '', zh: 'All' }];
     let group = '', page = 0, r18 = false, timer = 0, serial = 0;
     let items = [], total = 0, pages = 1, status = '';
 
@@ -637,22 +730,22 @@ app.registerExtension({name:'moss.structured.safe',
       const r = await fetch('/moss_vocab/search', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       });
-      if(!r.ok) throw Error(r.status === 404 ? '未安装词库插件（ComfyUI-MOSS-Anima-Vocab-Adapter）' : 'HTTP ' + r.status);
+      if(!r.ok) throw Error(r.status === 404 ? 'Optional vocabulary plugin is not installed (ComfyUI-MOSS-Anima-Vocab-Adapter)' : 'HTTP ' + r.status);
       const data = await r.json();
-      if(!data || data.success === false) throw Error((data && data.message) || '词库响应无效');
+      if(!data || data.success === false) throw Error((data && data.message) || 'Invalid vocabulary response');
       return data;
     };
 
     const pill = (t) => {
       const text = t.text || t.tag;
       const zh = t.translation || t.cn || '';
-      const b = button(`${zh} (${text})`, () => {
+      const b = button(text, () => {
         const r = insertTagAtSegment(area.value, area.selectionStart, text);
         if(!r.changed) return;
         apply(r.text, r.caret);
         area.focus();
         refresh();
-      }, `${zh} · ${text}${t.post_count ? ' · ' + t.post_count : ''}`);
+      }, `${text}${t.post_count ? ' · ' + t.post_count : ''}`);
       b.className = 'mr-pill';
       if(t.nsfw) b.classList.add('mr-nsfw');
       b.onmousedown = (e) => e.preventDefault();   // keep focus in the textarea
@@ -663,28 +756,29 @@ app.registerExtension({name:'moss.structured.safe',
       bar.replaceChildren();
       const chips = el('div',null,'mr-groups');
       for(const g of groups){
-        const b = button(g.zh, () => { group = g.key; page = 0; refresh(); }, '只看'+g.zh);
+        const groupLabel = uiLanguage === 'zh' ? (g.sourceName || uiText(g.zh)) : g.zh;
+      const b = button(groupLabel, () => { group = g.key; page = 0; refresh(); }, 'Show only: '+g.zh);
         if(g.key === group) b.setAttribute('aria-pressed','true');
         b.onmousedown = (e) => e.preventDefault();
         chips.append(b);
       }
-      const r18Btn = button('R18', () => { r18 = !r18; page = 0; refresh(); }, '显示 / 隐藏 R18 词条');
+      const r18Btn = button('R18', () => { r18 = !r18; page = 0; refresh(); }, 'Show / hide R18 tags');
       r18Btn.className = 'mr-r18';
       if(r18) r18Btn.setAttribute('aria-pressed','true');
       r18Btn.onmousedown = (e) => e.preventDefault();
       chips.append(r18Btn);
       bar.append(chips);
       if(status){ bar.append(el('small',status)); bar.hidden = false; return; }
-      if(!items.length){ bar.append(el('small','无匹配词条')); bar.hidden = false; return; }
+      if(!items.length){ bar.append(el('small','No matching tags')); bar.hidden = false; return; }
       const pills = el('div',null,'mr-pills');
       for(const t of items) pills.append(pill(t));
       bar.append(pills);
       const pager = el('div',null,'mr-pager');
-      const prev = button('‹ 上一页', () => { if(page > 0){ page--; refresh(); } }, '上一页');
-      const next = button('下一页 ›', () => { if(page < pages - 1){ page++; refresh(); } }, '下一页');
+      const prev = button('‹ Previous', () => { if(page > 0){ page--; refresh(); } }, 'Previous page');
+      const next = button('Next ›', () => { if(page < pages - 1){ page++; refresh(); } }, 'Next page');
       prev.disabled = page <= 0; next.disabled = page >= pages - 1;
       prev.onmousedown = next.onmousedown = (e) => e.preventDefault();
-      pager.append(prev, el('small',`第 ${page + 1} / ${pages} 页 · 共 ${total} 条`), next);
+      pager.append(prev, el('small',`Page ${page + 1} / ${pages} · ${total} tags`), next);
       bar.append(pager);
       bar.hidden = false;
     }
@@ -694,7 +788,7 @@ app.registerExtension({name:'moss.structured.safe',
       const term = segmentAt(area.value, area.selectionStart).segment.trim();
       // 正在续写自然语言：联想条让路，不查询、不占位、不抢注意力。
       if(looksLikeSentence(term)){ items = []; total = 0; pages = 1; status = ''; bar.hidden = true; return; }
-      status = '查询中…';
+      status = 'Searching…';
       draw();
       try {
         const req = vocabRequests({ scope, mains: cfg.mains || null, searchMains: cfg.searchMains || null, term, group, page, r18, groups });
@@ -714,7 +808,7 @@ app.registerExtension({name:'moss.structured.safe',
       } catch (e) {
         if(my !== serial) return;
         items = []; total = 0; pages = 1;
-        status = '词库不可用：' + (e && e.message ? e.message : e);
+        status = 'Vocabulary unavailable: ' + (e && e.message ? e.message : e);
       }
       draw();
     }
@@ -734,15 +828,30 @@ app.registerExtension({name:'moss.structured.safe',
   /** Chips come from the plugin's own subgroups, so the front end never
    *  hard-codes a taxonomy it does not own. */
   const subgroupCache = {};
+  const englishGroupName = (name, id) => {
+    const known = new Map([
+      ['全部','All'],['动作','Actions'],['表情','Expressions'],['颜文字','Emoticons'],
+      ['场景','Scenes'],['光线','Lighting'],['氛围天气','Atmosphere & weather'],['天气','Weather'],
+      ['时间','Time'],['服装','Clothing'],['配饰','Accessories'],['持物','Held items'],
+      ['武器','Weapons'],['动物','Animals'],['身份/职业','Identity / occupation'],
+      ['种族','Species'],['体型','Body type'],['外貌','Appearance'],['身体','Body'],
+      ['眼睛','Eyes'],['颜色','Colors'],['发型','Hairstyles'],['室内','Indoors'],
+      ['室外','Outdoors'],['室内外','Indoor / outdoor']
+    ]);
+    if (known.has(String(name || ''))) return known.get(String(name));
+    const tail = String(id || name || '').split(':').pop().replace(/[_-]+/g, ' ').trim();
+    if (!tail || /[\u3400-\u9fff]/.test(tail)) return 'Other';
+    return tail.replace(/\b\w/g, c => c.toUpperCase());
+  };
   async function loadSubgroups(groupId, { all = true } = {}) {
     const cacheKey = groupId + (all ? ':all' : '');
     if(subgroupCache[cacheKey]) return subgroupCache[cacheKey];
-    const out = all ? [{ key: '', zh: '全部' }] : [];
+    const out = all ? [{ key: '', zh: 'All' }] : [];
     try {
       const r = await fetch('/moss_vocab/subgroups?group_id=' + encodeURIComponent(groupId));
       if(r.ok){
         const list = await r.json();
-        for(const s of Array.isArray(list) ? list : []) out.push({ key: s.id, zh: s.name, subgroup: s.id, main: groupId });
+        for(const s of Array.isArray(list) ? list : []) out.push({ key: s.id, zh: englishGroupName(s.name, s.id), sourceName: s.name, subgroup: s.id, main: groupId });
       }
     } catch (_) {}
     return (subgroupCache[cacheKey] = out);
@@ -758,23 +867,23 @@ app.registerExtension({name:'moss.structured.safe',
    *  跟动作栏天然是一件事；配饰的「动物」组是生物本身（bird / cat / animal_focus），不进动作。 */
   const loadActionGroups = async () => {
     const [acts, accs] = await Promise.all([loadSubgroups('action'), loadSubgroups('accessories', { all: false })]);
-    return [...acts, ...accs.filter((s) => !/动物/.test(String(s.zh || '')))];
+    return [...acts, ...accs.filter((s) => !/动物/.test(String(s.sourceName || s.zh || '')))];
   };
 
   /** 动漫角色检索。角色词在词库里是 category=4：只可搜、不可浏览，括号里必然带作品名，
    *  所以必须显式搜索，并且原样写入下划线形式。词库自带中文译名（10.5 万角色里 95% 有），
    *  中英文都能搜。全程不注册 keydown，输入框只监听 input。 */
   function attachCharacterSearch(area, parent, apply) {
-    const toggle = button('搜角色', () => {
+    const toggle = button('Search characters', () => {
       open = !open;
       wrap.hidden = !open;
       if(open){ input.value = ''; pills.replaceChildren(); status.textContent = ''; input.focus(); }
-    }, '搜索动漫角色（category=4，仅搜索）');
+    }, 'Search anime characters (category 4; search only)');
     toggle.className = 'mr-chartoggle';
     const wrap = el('div', null, 'mr-charsearch');
     const input = el('input');
-    input.type = 'text'; input.placeholder = '角色名，中英文都行：初音未来 / sakurako';
-    input.setAttribute('aria-label', '搜索动漫角色');
+    input.type = 'text'; input.placeholder = 'Character name or tag (English or Chinese): Hatsune Miku / sakurako';
+    input.setAttribute('aria-label', 'Search anime characters');
     const status = el('small');
     const pills = el('div', null, 'mr-pills');
     wrap.append(input, status, pills);
@@ -785,18 +894,18 @@ app.registerExtension({name:'moss.structured.safe',
       const q = input.value.trim();
       const my = ++serial;
       pills.replaceChildren(); status.textContent = '';
-      if(q.length < 2){ status.textContent = '至少输入 2 个字符'; return; }
-      status.textContent = '查询中…';
+      if(q.length < 2){ status.textContent = 'Enter at least 2 characters'; return; }
+      status.textContent = 'Searching…';
       try {
         const r = await fetch('/moss_vocab/search', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ query: q, mode: 'precision', mains: ['people'], limit: SUGGEST_FETCH, offset: 0, hide_nsfw: true }),
         });
-        if(!r.ok) throw Error(r.status === 404 ? '未安装词库插件（ComfyUI-MOSS-Anima-Vocab-Adapter）' : 'HTTP ' + r.status);
+        if(!r.ok) throw Error(r.status === 404 ? 'Optional vocabulary plugin is not installed (ComfyUI-MOSS-Anima-Vocab-Adapter)' : 'HTTP ' + r.status);
         const data = await r.json();
         if(my !== serial) return;
         const hits = filterVocabTags(data.tags || [], { scope: 'character' }).slice(0, SUGGEST_PAGE);
-        status.textContent = hits.length ? `共 ${hits.length} 个角色` : '没有匹配的角色';
+        status.textContent = uiText(hits.length ? `${hits.length} characters found` : 'No matching characters');
         for(const t of hits){
           const b = button(characterLabel(t), () => {
             const res = insertTagAtSegment(area.value, area.selectionStart, t.tag);
@@ -809,7 +918,7 @@ app.registerExtension({name:'moss.structured.safe',
           pills.append(b);
         }
       } catch (e) {
-        if(my === serial) status.textContent = '词库不可用：' + (e && e.message ? e.message : e);
+        if(my === serial) status.textContent = 'Vocabulary unavailable: ' + (e && e.message ? e.message : e);
       }
     };
     input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 200); });
@@ -824,17 +933,17 @@ app.registerExtension({name:'moss.structured.safe',
     const head = row(el('span',cfg.label));
     const sel = el('select'), input = el('input');
     sel.setAttribute('aria-label',cfg.label);
-    input.type = 'text'; input.hidden = true; input.placeholder = '输入英文 tag';
-    input.setAttribute('aria-label',cfg.label + '（自定义）');
+    input.type = 'text'; input.hidden = true; input.placeholder = uiText('Enter an English tag');
+    input.setAttribute('aria-label',uiText(cfg.label + ' (custom)'));
     const presets = Array.isArray(cfg.presets) ? cfg.presets : [];
     const cur = cfg.value == null ? '' : String(cfg.value);
     const add = (v, t) => { const o = el('option', t); o.value = v; sel.append(o); };
     if(cfg.inheritLabel) add(INHERIT, cfg.inheritLabel);
-    add('', '不指定（空）');
+    add('', 'Not specified (empty)');
     for(const p of presets) add(p.tag, `${p.zh} (${p.tag})`);
     const known = presets.some((p) => p.tag === cur);
-    if(cfg.hasKey && !known && cur !== '' && cur !== INHERIT && cur !== CUSTOM) add(cur, `自定义: ${cur}`);
-    add(CUSTOM, '自定义输入…');
+    if(cfg.hasKey && !known && cur !== '' && cur !== INHERIT && cur !== CUSTOM) add(cur, `Custom: ${cur}`);
+    add(CUSTOM, 'Custom input…');
     sel.value = (cfg.hasKey || !cfg.inheritLabel) ? cur : INHERIT;
     if(sel.selectedIndex < 0) sel.value = '';
     input.value = cur;
@@ -923,13 +1032,13 @@ app.registerExtension({name:'moss.structured.safe',
   if(previewBusy)return;
   previewBusy=true;
   try{
-  const ui=window.MOSS_PREVIEW_UI,title='最终提示词 / 检查';
-  const fail=(msg)=>{if(ui)ui.open({title,tabs:[],warnings:[],error:msg});else alert(msg);};
+  const ui=window.MOSS_PREVIEW_UI,title=uiText('Final prompt / checks');
+  const fail=(msg)=>{if(ui)ui.open({title,language:uiLanguage,tabs:[],warnings:[],error:msg});else alert(msg);};
   const origin=findLayoutSource();
-  if(!origin){fail('未找到上游分镜编辑器（layout_prompt 未连线，或连线来源不是布局编辑器节点）。');return;}
-  if(origin.type==='MOSSMangaChineseScript'||origin.comfyClass==='MOSSMangaChineseScript'){fail('上游是旧中文分镜节点，暂不支持最终提示词预览；请改用「④ 分镜编辑器」链路。');return;}
+  if(!origin){fail('Could not find the upstream layout editor (layout_prompt is not connected or does not come from a layout-editor node).');return;}
+  if(origin.type==='MOSSMangaChineseScript'||origin.comfyClass==='MOSSMangaChineseScript'){fail('The upstream node is the legacy script node, which is not supported by the final-prompt preview. Use the layout-editor workflow instead.');return;}
   const layoutJson=widgetValOf(origin,'layout_json');
-  if(typeof layoutJson!=='string'||!layoutJson.trim()){fail('上游分镜编辑器没有 layout_json 数据。');return;}
+  if(typeof layoutJson!=='string'||!layoutJson.trim()){fail('The upstream layout editor has no layout_json data.');return;}
   const payload={
    layout_json:layoutJson,
    width:widgetValOf(origin,'width')??896,
@@ -947,15 +1056,15 @@ app.registerExtension({name:'moss.structured.safe',
    const r=await fetch('/moss_manga/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
    const data=await r.json().catch(()=>null);
    if(!data)throw Error('HTTP '+r.status);
-   if(!ui){alert(data.success?data.prompt:(data.error||'预览失败'));return;}
+   if(!ui){alert(data.success?data.prompt:(data.error||'Preview failed'));return;}
    const tabs=data.success?[
-    {label:'最终提示词',text:data.prompt||''},
-    ...(data.panel_prompt?[{label:'单格重画提示词',text:data.panel_prompt}]:[]),
-    ...(data.layout_prompt?[{label:'布局提示词',text:data.layout_prompt}]:[])
+    {label:'Final prompt',text:data.prompt||''},
+    ...(data.panel_prompt?[{label:'Single-panel redo prompt',text:data.panel_prompt}]:[]),
+    ...(data.layout_prompt?[{label:'Layout prompt',text:data.layout_prompt}]:[])
    ]:[];
-   ui.open({title,tabs,stats:data.stats||null,warnings:data.warnings||[],error:data.success?null:(data.error||'预览失败')});
+   ui.open({title,language:uiLanguage,tabs,stats:data.stats||null,warnings:data.warnings||[],error:data.success?null:(data.error||'Preview failed')});
   }catch(e){
-   fail('无法连接预览接口：'+e.message+'（后端可能尚未重启/加载新路由）');
+   fail('Could not connect to the preview endpoint: '+e.message+' (the backend may need to be restarted to load the new routes)');
   }
   }finally{previewBusy=false;}
  };
@@ -970,36 +1079,36 @@ app.registerExtension({name:'moss.structured.safe',
        const res=normalizeCharacterCards(JSON.parse(await f.text()));
        if(!res.ok)throw Error(res.error);
        change(()=>{state.characters=mergeCharacterCards(state.characters,res.cards);});
-     } catch(e){alert('导入人物卡失败：'+e.message);}
+     } catch(e){alert('Failed to import character cards: '+e.message);}
    };
    document.body.appendChild(inp); inp.click();
  }
  const slots=()=>{
   try{return JSON.parse(widgetValOf(findLayoutSource(),'layout_json')).panels.map((p,i)=>p.panel_id??i+1)}catch{return []}
  };
-  const activities = [['action','动作'],['expression','表情'],['gaze','视线']];
+  const activities = [['action','Action'],['expression','Expression'],['gaze','Gaze']];
   const actorLabel = a => [a.id, String(a.name || a.identity || '').split(/[,，\n]/)[0].slice(0,24)].filter(Boolean).join(' · ');
-  const caption = '点选上游分格可同步当前格。✎ 修改整页角色资料。动作、表情、视线只覆盖本格。服装按分格创建顺序沿用，换装后留空表示无描述。';
+  const caption = 'Select a panel in the upstream layout editor to sync the current panel. Use ✎ to edit page-wide character details. Action, expression, and gaze apply only to the current panel. Outfits carry forward in panel creation order; leave an outfit override blank to clear its description.';
   function renderProfile(actor, pick) {
     const profile = el('section',null,'mr-profile');
-    profile.append(row(el('strong','角色资料 · 整页通用'),button('完成',()=>{profileOpen=false;render();})));
-    field(profile,'身份 / 外观',actor.identity,v=>{
+    profile.append(row(el('strong','Character profile · page-wide'),button('Done',()=>{profileOpen=false;render();})));
+    field(profile,'Identity / appearance',actor.identity,v=>{
       actor.identity=v;
       pick.selectedOptions[0].textContent=actorLabel(actor);
       pick.title=v;
-    },'角色的固定特征',{
+    },'Character’s defining features',{
       suggest:{ scope:'people', mains:['people','appearance'], groups:IDENTITY_GROUPS },
       character:true,
     });
-    field(profile,'默认服装',actor.outfit,v=>{actor.outfit=v;},'未换装时使用',
+    field(profile,'Default outfit',actor.outfit,v=>{actor.outfit=v;},'Used until changed',
       { suggest:{ scope:'clothing', loadGroups:()=>loadSubgroups('clothing') } });
     // 整页默认动作/表情/视线不再常驻：只有旧人物卡里已经写了内容时才折叠显示，
     // 字段名保持 action / expression / gaze 不变，后端读取逻辑完全不动。
     const legacy = activities.filter(([key]) => String(actor[key] ?? '').trim() !== '');
     if(legacy.length){
       const defaults=el('details');
-      defaults.append(el('summary','兼容旧版默认值（整页动作 / 表情 / 视线）'));
-      for(const [key,label] of legacy) field(defaults,'默认'+label,actor[key],v=>{actor[key]=v;});
+      defaults.append(el('summary','Legacy defaults (page-wide action / expression / gaze)'));
+      for(const [key,label] of legacy) field(defaults,'Default '+label,actor[key],v=>{actor[key]=v;});
       profile.append(defaults);
     }
     root.append(profile);
@@ -1009,12 +1118,12 @@ app.registerExtension({name:'moss.structured.safe',
    *  直接输入的入口和词库联想，不改任何拼接逻辑。 */
   function renderScene() {
     const box = el('section', null, 'mr-scene');
-    box.append(row(el('strong','整页场景 · 背景'), button('完成', () => { sceneOpen = false; render(); })));
-    field(box, '场景 / 背景', state.scene, v => { state.scene = v; },
-      '例如 quiet sunlit residential street with trees, afternoon',
+    box.append(row(el('strong','Page-wide scene · background'), button('Done', () => { sceneOpen = false; render(); })));
+    field(box, 'Scene / background', state.scene, v => { state.scene = v; },
+      'e.g. quiet sunlit residential street with trees, afternoon',
       { suggest: { scope: 'scene', searchMains: ['scene', 'light'], loadGroups: loadSceneGroups } });
-    field(box, '整页画风', state.style, v => { state.style = v; },
-      '例如 clean anime manga, natural adult anatomy, thin panel borders',
+    field(box, 'Page-wide style', state.style, v => { state.style = v; },
+      'e.g. clean anime manga, natural adult anatomy, thin panel borders',
       { suggest: { scope: 'style', loadGroups: () => loadSubgroups('style') } });
     root.append(box);
   }
@@ -1023,14 +1132,14 @@ app.registerExtension({name:'moss.structured.safe',
     const content=el('section'), enabled=el('input'), present=el('label');
     enabled.type='checkbox'; enabled.checked=record()?.enabled!==false;
     enabled.onchange=()=>change(()=>{edit().enabled=enabled.checked;});
-    present.append(enabled,'本格出场');
-    content.append(row(el('strong',`第 ${position} 格 · ${actor.id}`),present));
+    present.append(enabled,uiText('Appears in this panel'));
+    content.append(row(el('strong',`Panel ${position} · ${actor.id}`),present));
     root.append(content);
     // 本格镜头是分格级字段（与角色是否出场无关），所以放在出场开关之前。
     const camNow=state.panels[id];
     const camHas=Object.hasOwn(camNow??{},'camera');
     presetField(content,{
-      label:'本格镜头',
+      label:'Panel camera',
       value:camNow?.camera??'',
       hasKey:camHas,
       presets:SHOT_PRESETS,
@@ -1048,29 +1157,29 @@ app.registerExtension({name:'moss.structured.safe',
         if(v===''){ if(state.panels[id]) delete state.panels[id][key]; return; }
         (state.panels[id]??={})[key]=v;
       };
-      const {head}=field(tail,label,state.panels[id]?.[key]??'',write,'留空 = 沿用整页',opts);
+      const {head}=field(tail,label,state.panels[id]?.[key]??'',write,'Leave blank to inherit page-wide settings',opts);
       const status=el('small');
-      const clear=button('清除',()=>change(()=>{write('');render();}),'清除本格覆盖');
+      const clear=button('Clear',()=>change(()=>{write('');render();}),'Clear this panel override');
       clear.className='mr-reset';clear.hidden=!has;
-      status.textContent=has?'本格覆盖':'沿用整页';
+      status.textContent=uiText(has?'Panel override':'Inherited from page');
       head.append(status,clear);
     };
-    overrideField('scene','本格场景',{suggest:{scope:'scene',searchMains:['scene','light'],loadGroups:loadSceneGroups}});
+    overrideField('scene','Panel scene',{suggest:{scope:'scene',searchMains:['scene','light'],loadGroups:loadSceneGroups}});
     const styleHas=Object.hasOwn(state.panels[id]??{},'style');
-    const styleBtn=button(styleOpen||styleHas?'收起画风':'本格画风…',()=>{styleOpen=!styleOpen;render();},'本格画风一般用不到，特殊需要时展开');
+    const styleBtn=button(styleOpen||styleHas?'Hide style':'Panel style…',()=>{styleOpen=!styleOpen;render();},'Panel-specific style is rarely needed; expand only when necessary.');
     styleBtn.className='mr-chartoggle';styleBtn.setAttribute('aria-expanded',String(styleOpen||styleHas));
     tail.append(styleBtn);
-    if(styleOpen||styleHas)overrideField('style','本格画风',{suggest:{scope:'style',loadGroups:()=>loadSubgroups('style')}});
+    if(styleOpen||styleHas)overrideField('style','Panel style',{suggest:{scope:'style',loadGroups:()=>loadSubgroups('style')}});
     if(!enabled.checked){ content.append(tail); return; }
     for(const [key,label] of activities){
-      const reset=button('恢复默认',()=>change(()=>{
+      const reset=button('Restore default',()=>change(()=>{
         delete edit()[key]; pruneEmptyPanelActor(state,id,actor.id);
-      }),'恢复默认'+label);
+      }),'Restore default '+label);
       reset.className='mr-reset';
       const status=el('small');
       const sync=()=>{
         reset.hidden=!Object.hasOwn(record()??{},key);
-        status.textContent=reset.hidden?'默认':record()[key]===''?'已置空':'本格';
+        status.textContent=uiText(reset.hidden?'Default':record()[key]===''?'Cleared':'Panel override');
       };
       const write=v=>{edit()[key]=v;sync();};
       if(key==='gaze'){
@@ -1080,45 +1189,45 @@ app.registerExtension({name:'moss.structured.safe',
           value:record()?.[key]??actor[key]??'',
           hasKey:Object.hasOwn(record()??{},key),
           presets:GAZE_PRESETS,
-          inheritLabel:'沿用角色默认'+(actor.gaze?`（${actor.gaze}）`:'（空）'),
+          inheritLabel:'Inherit character default'+(actor.gaze?` (${actor.gaze})`:' (empty)'),
           onInherit:()=>change(()=>{delete edit().gaze;pruneEmptyPanelActor(state,id,actor.id);}),
           onPick:v=>change(()=>{write(v);}),
           onWrite:v=>{write(v);commit(JSON.stringify(state),false);},
         });
         head.append(status,reset);sync();
       }else{
-        const {head}=field(content,label,record()?.[key]??actor[key],write,'可留空',
+        const {head}=field(content,label,record()?.[key]??actor[key],write,'Optional',
           key==='expression'
             ? {suggest:{scope:'expression',groups:EXPRESSION_GROUPS}}
             : {suggest:{scope:'action', searchMains:['action','accessories'], loadGroups:loadActionGroups}});
         head.append(status,reset);sync();
       }
     }
-    const clothes=el('section'), modes=row(el('strong','服装'));
+    const clothes=el('section'), modes=row(el('strong','Outfit'));
     clothes.append(modes);root.append(clothes);
     const mode=outfitModeFor(record());
     const current=()=>visibleOutfitForSlots(state,ids,position,actor.id);
-    for(const [value,title] of [['inherit','沿用'],['override','本格换装']]){
+    for(const [value,title] of [['inherit','Inherit'],['override','Change outfit in this panel']]){
       const label=el('label'), radio=el('input');
       radio.type='radio';radio.name=radioName;radio.value=value;radio.checked=value===mode;
       radio.onchange=()=>{
         if(!radio.checked)return;
         const prior=current().value;
         change(()=>setPanelOutfitMode(edit(),value,prior));
-        if(value==='override')root.querySelector('[aria-label="本格服装"]')?.focus();
+        if(value==='override')root.querySelector('[aria-label="Panel outfit"]')?.focus();
       };
-      label.append(radio,title);modes.append(label);
+      label.append(radio,uiText(title));modes.append(label);
     }
     const badges=row(), details=el('details'), full=el('div');
     badges.classList.add('mr-history');
-    const summary=el('summary','查看服装详情');details.append(summary,full);
+    const summary=el('summary','View outfit history');details.append(summary,full);
     details.open=historyOpen;details.ontoggle=()=>{if(root.contains(details))historyOpen=details.open;};
     function refreshHistory(){
       const rows=outfitRowsForSlots(state,ids,actor.id,ids.length||position);
       badges.replaceChildren();full.replaceChildren();
       for(const r of rows){
-        const tag=r.source==='override'?'覆盖':r.source==='character'&&r.n===1?'默认':'沿用';
-        const text=r.value||'（无描述）';
+        const tag=r.source==='override'?'Override':r.source==='character'&&r.n===1?'Default':'Inherited';
+        const text=r.value||'(no description)';
         if(rows.length<=6||Math.abs(position-r.n)<=1){
           const badge=el('span',`G${r.n} ${tag}`);badge.title=text;
           if(r.n===position)badge.setAttribute('aria-current','true');
@@ -1127,21 +1236,21 @@ app.registerExtension({name:'moss.structured.safe',
         full.append(el('div',`G${r.n} ${tag} · ${text}`));
       }
       const source=current();
-      summary.textContent=(source.source==='previous'?`沿用第 ${source.sourcePanel} 格`:source.source==='override'?'本格覆盖':'角色默认')+' · 查看详情';
+      summary.textContent=uiText((source.source==='previous'?`Inherited from panel ${source.sourcePanel}`:source.source==='override'?'Panel override':'Character default')+' · View details');
     }
-    if(mode==='override')field(clothes,'本格服装',record().outfit,v=>{
+    if(mode==='override')field(clothes,'Panel outfit',record().outfit,v=>{
       setPanelOutfitMode(edit(),'override',v);refreshHistory();
-    },'留空表示无服装描述');
+    },'Leave blank to remove the outfit description');
     clothes.append(badges,details);refreshHistory();
     root.append(tail);
   }
 
   function renderVocab(box,{actor,id,position,ids,edit,panel},binding){
-    const destinations=[['identity','角色身份'],['outfit','服装'],...activities,['scene','整页场景'],['style','整页风格'],['camera','本格镜头']];
-    const scopePicker=select('选词范围',[['panel','本格'],['page','角色默认']],scope,v=>{scope=v;});
+    const destinations=[['identity','Character identity'],['outfit','Outfit'],...activities,['scene','Page scene'],['style','Page style'],['camera','Panel camera']];
+    const scopePicker=select('Insert scope',[['panel','This panel'],['page','Character default']],scope,v=>{scope=v;});
     const syncScope=()=>{scopePicker.hidden=['identity','scene','style','camera'].includes(destination);};
-    const dest=select('插入目标',destinations,destination,v=>{destination=v;syncScope();});
-    syncScope();box.append(row('插入目标',scopePicker,dest));
+    const dest=select('Insert into',destinations,destination,v=>{destination=v;syncScope();});
+    syncScope();box.append(row('Insert into',scopePicker,dest));
     function apply(value,replace=false){
       if(!value)return;
       change(()=>{
@@ -1154,51 +1263,51 @@ app.registerExtension({name:'moss.structured.safe',
       });
     }
     if(tw){
-      const buffer=el('textarea');buffer.value=tw.value??'';buffer.rows=2;buffer.placeholder='上游缓冲词';buffer.setAttribute('aria-label','上游缓冲词');
+      const buffer=el('textarea');buffer.value=tw.value??'';buffer.rows=2;buffer.placeholder=uiText('Upstream buffer tags');buffer.setAttribute('aria-label',uiText('Upstream buffer tags'));
       buffer.oninput=()=>{tw.value=buffer.value;tw.callback?.(tw.value);app.graph?.setDirtyCanvas(true,true);};
-      box.append(buffer,row(button('追加缓冲词',()=>apply(buffer.value.trim())),button('替换为缓冲词',()=>apply(buffer.value.trim(),true))));
+      box.append(buffer,row(button('Append buffer tags',()=>apply(buffer.value.trim())),button('Replace with buffer tags',()=>apply(buffer.value.trim(),true))));
     }
     if(bw){
       const bind=value=>{bw.value=JSON.stringify(value);bw.callback?.(bw.value);app.graph?.setDirtyCanvas(true,true);render();};
       const targetScope=()=>destination==='camera'?'panel':(['identity','scene','style'].includes(destination)?'page':scope);
-      const status=binding?.enabled?`${binding.actor_id||'整页'} · ${binding.scope==='page'?'整页':binding.panel_id!=null?'分格 ID '+binding.panel_id:'第 '+binding.panel+' 格'} · ${binding.field}`:binding?'未绑定':'绑定 JSON 无效';
-      box.append(el('small',status),row(button('生成时追加到目标',()=>bind({enabled:true,actor_id:actor.id,scope:targetScope(),panel:position,panel_id:id,field:destination,mode:'append'})),button('停用连线绑定',()=>bind({}))));
+      const status=binding?.enabled?`${binding.actor_id||'Page-wide'} · ${binding.scope==='page'?'Page-wide':binding.panel_id!=null?'Panel ID '+binding.panel_id:'Panel '+binding.panel} · ${binding.field}`:binding?'Not bound':'Invalid binding JSON';
+      box.append(el('small',status),row(button('Append to target during generation',()=>bind({enabled:true,actor_id:actor.id,scope:targetScope(),panel:position,panel_id:id,field:destination,mode:'append'})),button('Disable link binding',()=>bind({}))));
     }
-    const query=el('input'),list=el('div');query.type='search';query.value=search;query.placeholder='搜索通用词库';
+    const query=el('input'),list=el('div');query.type='search';query.value=search;query.placeholder=uiText('Search the general vocabulary');
     list.style.cssText='max-height:170px;overflow-y:auto;overflow-x:hidden';
-    box.append(row(select('搜索模式',[['precision','精准搜索'],['category','分类搜索']],searchMode,v=>{searchMode=v;results();}),
-      select('内容过滤',[['hide','隐藏 R18'],['show','显示全部'],['only','只看 R18']],category,v=>{category=v;results();}),query),list);
+    box.append(row(select('Search mode',[['precision','Exact search'],['category','Browse categories']],searchMode,v=>{searchMode=v;results();}),
+      select('Content filter',[['hide','Hide R18'],['show','Show all'],['only','R18 only']],category,v=>{category=v;results();}),query),list);
     query.oninput=()=>{search=query.value;clearTimeout(queryTimer);querySerial++;queryTimer=setTimeout(results,180);};
     async function results(){
       const serial=++querySerial,term=search.trim();list.replaceChildren();
       if(!term)return;
-      list.textContent='正在查询…';
+      list.textContent=uiText('Searching…');
       try {
         const r=await fetch('/moss_vocab/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:term,scope:category==='only'?'r18':'all',hide_nsfw:category!=='show',source:'all',mode:searchMode,limit:40,offset:0})});
-        if(!r.ok)throw Error(r.status===404?'未安装可选词库插件':'HTTP '+r.status);
+        if(!r.ok)throw Error(r.status===404?'Optional vocabulary plugin is not installed':'HTTP '+r.status);
         const data=await r.json();if(serial!==querySerial)return;
-        if(data.success!==true||!Array.isArray(data.tags))throw Error('词库响应无效');
-        list.textContent=data.matched===false?data.message||'未识别分类':`返回 ${data.tags.length} 条`;
-        for(const v of data.tags)list.append(button((v.cn||v.translation||'')+' · '+v.tag,()=>apply(v.tag),[v.src,v.status,v.semantic_group].join(' · ')));
-      } catch(e){if(serial===querySerial)list.textContent='词库不可用：'+e.message;}
+        if(data.success!==true||!Array.isArray(data.tags))throw Error('Invalid vocabulary response');
+        list.textContent=uiText(data.matched===false?data.message||'Unrecognized category':`${data.tags.length} tags returned`);
+        for(const v of data.tags)list.append(button(v.tag,()=>apply(v.tag),[v.src,v.status,v.semantic_group].filter(Boolean).join(' · ')));
+      } catch(e){if(serial===querySerial)list.textContent=uiText('Vocabulary unavailable: ')+e.message;}
     }
     results();
   }
 
   function renderTools(ctx,binding){
     const tools=el('section');root.append(tools);
-    tools.append(row(button('检查 / 最终提示词',()=>void openStructuredPreview()),button('导入人物卡',importCharacterCards),button('导出人物卡',exportCharacterCards),
-      button(rawOpen?'收起原始 JSON':'原始 JSON',()=>{rawOpen=!rawOpen;render();})));
+    tools.append(row(button('Check / final prompt',()=>void openStructuredPreview()),button('Import character cards',importCharacterCards),button('Export character cards',exportCharacterCards),
+      button(rawOpen?'Hide raw JSON':'Raw JSON',()=>{rawOpen=!rawOpen;render();})));
     if(rawOpen)showJSON(tools);
     if(!ctx)return;
     // 本格镜头已改为单格编辑区内的预设下拉，这里不再重复放一个输入框。
-    tools.append(button(vocabOpen?'收起词库与绑定':'词库与 Anima 连线绑定',()=>{vocabOpen=!vocabOpen;render();}));
+    tools.append(button(vocabOpen?'Hide vocabulary and bindings':'Vocabulary and Anima link binding',()=>{vocabOpen=!vocabOpen;render();}));
     if(vocabOpen)renderVocab(tools,ctx,binding);
   }
   function showJSON(parent){
-    const raw=el('textarea'),error=el('small');raw.rows=6;raw.value=sw.value;raw.setAttribute('aria-label','原始 JSON');
-    parent.append(raw,row(button('应用 JSON',()=>{
-      if(!isStateJson(raw.value)){error.textContent='结构无效：characters 需为对象数组且 id 非空唯一；panels 与 actors 需为对象';return;}
+    const raw=el('textarea'),error=el('small');raw.rows=6;raw.value=sw.value;raw.setAttribute('aria-label','Raw JSON');
+    parent.append(raw,row(button('Apply JSON',()=>{
+      if(!isStateJson(raw.value)){error.textContent=uiText('Invalid structure: characters must be an array of objects with unique, non-empty IDs; panels and actors must be objects.');return;}
       push();rawOpen=false;commit(raw.value,true);
     }),error));
   }
@@ -1206,34 +1315,49 @@ app.registerExtension({name:'moss.structured.safe',
     clearTimeout(queryTimer);querySerial++;
     const scroll=root.scrollTop;
     root.replaceChildren(css);
-    const undoButton=button('↶',()=>undo(history,future),'撤销');
-    const redoButton=button('↷',()=>undo(future,history),'重做');
+    const undoButton=button('↶',()=>undo(history,future),'Undo');
+    const redoButton=button('↷',()=>undo(future,history),'Redo');
     let binding;
     try{binding=JSON.parse(bw?.value||'{}');}catch{binding=null;}
-    const more=button((binding?.enabled?'● ':'')+(toolsOpen?'收起 ▴':'更多 ▾'),()=>{
+    const more=button((binding?.enabled?'● ':'')+(toolsOpen?'Hide ▴':'More ▾'),()=>{
       toolsOpen=!toolsOpen;render();
       if(toolsOpen)root.lastElementChild.scrollIntoView({block:'nearest'});
     });
     more.setAttribute('aria-expanded',String(toolsOpen));
     const help=el('small',caption);help.hidden=true;
-    root.append(row(el('strong','人物绑定'),undoButton,redoButton,more,button('?',()=>{help.hidden=!help.hidden;},caption)),help);
+    const languagePick=el('select');
+    languagePick.title='Interface language';
+    languagePick.setAttribute('aria-label','Interface language');
+    languagePick.append(el('option','English'),el('option','中文'));
+    languagePick.options[0].value='en';languagePick.options[1].value='zh';
+    languagePick.value=uiLanguage;
+    languagePick.onchange=()=>{
+      const next=languagePick.value==='zh'?'zh':'en';
+      if(next===uiLanguage)return;
+      uiLanguage=next;
+      node.properties.moss_ui_language=next;
+      try{window.localStorage.setItem(UI_LANGUAGE_KEY,next);}catch(_){}
+      try{window.dispatchEvent(new CustomEvent(UI_LANGUAGE_EVENT,{detail:{language:next,source:node}}));}catch(_){}
+      render();
+    };
+    root.append(row(el('strong','Character state'),languagePick,undoButton,redoButton,more,button('?',()=>{help.hidden=!help.hidden;},caption)),help);
     if(!isStateJson(sw.value)){
-      root.append(el('div','人物数据无效：请检查 characters（唯一非空 id）与 panels 结构，修复原始 JSON'));showJSON(root);return;
+      root.append(el('div','Invalid character data: ensure characters contains objects with unique, non-empty IDs and panels has a valid structure. Repair the raw JSON.'));showJSON(root);return;
     }
     state=JSON.parse(sw.value);
     const ids=slots(), position=Number(pw.value)||1;
     const actor=state.characters.find(a=>a.id===actorId)||state.characters[0];actorId=actor?.id||'';
     const context=el('section');root.append(context);
     const max=ids.length||64;
-    const positions=Array.from({length:max},(_,i)=>[i+1,`第 ${i+1} 格`]);
-    if(position>max)positions.unshift([position,'请选择分格']);
-    const panelPick=select('当前格',positions,position,v=>{applyLayoutPanelSelection(pw,v);app.graph?.setDirtyCanvas(true,true);});
-    const pick=select('角色',state.characters.map(a=>[a.id,actorLabel(a)]),actorId,v=>{actorId=v;render();});
+    const positions=Array.from({length:max},(_,i)=>[i+1,`Panel ${i+1}`]);
+    if(position>max)positions.unshift([position,'Select a panel']);
+    const panelPick=select('Current panel',positions,position,v=>{applyLayoutPanelSelection(pw,v);app.graph?.setDirtyCanvas(true,true);});
+    const pick=select('Character',state.characters.map(a=>[a.id,actorLabel(a)]),actorId,v=>{actorId=v;render();});
     pick.style.flex='1 1 108px';pick.title=actor?.identity||'';
-    const focusProfile=()=>{root.scrollTop=0;root.querySelector('[aria-label="身份 / 外观"]')?.focus({preventScroll:true});};
-    const pencil=button('✎',()=>{profileOpen=!profileOpen;render();if(profileOpen)focusProfile();},'编辑角色资料');
+    const focusProfile=()=>{root.scrollTop=0;root.querySelector('[aria-label="Identity / appearance"]')?.focus({preventScroll:true});};
+    const pencil=button('✎',()=>{profileOpen=!profileOpen;render();if(profileOpen)focusProfile();},'Edit character profile');
     pencil.disabled=!actor;pencil.setAttribute('aria-expanded',String(profileOpen));
-    const add=button('＋ 新角色',()=>{
+    const add=button('+ Add character',()=>{
       change(()=>{
         let n=1;while(state.characters.some(a=>a.id==='actor'+n))n++;
         actorId='actor'+n;profileOpen=true;
@@ -1241,9 +1365,9 @@ app.registerExtension({name:'moss.structured.safe',
       });focusProfile();
     });
     add.className='mr-new';
-    const sceneBtn=button('场景',()=>{sceneOpen=!sceneOpen;render();},'整页场景 / 背景 / 画风');
+    const sceneBtn=button('Scene',()=>{sceneOpen=!sceneOpen;render();},'Page-wide scene, background, and style');
     sceneBtn.setAttribute('aria-expanded',String(sceneOpen));
-    context.append(row('角色',pick,pencil,add,sceneBtn,panelPick));
+    context.append(row('Character',pick,pencil,add,sceneBtn,panelPick));
     if(actor&&profileOpen)renderProfile(actor,pick);
     if(sceneOpen)renderScene();
     let ctx;
@@ -1262,7 +1386,7 @@ app.registerExtension({name:'moss.structured.safe',
   function renderFailure(e) {
     clearTimeout(queryTimer); querySerial++;
     state = undefined;
-    const message = '人物面板渲染失败：' + (e && e.message ? e.message : String(e));
+    const message = uiText('Character panel render failed:') + ' ' + (e && e.message ? e.message : String(e));
     try {
       root.replaceChildren(css);
       root.append(el('div', message));
@@ -1282,7 +1406,7 @@ app.registerExtension({name:'moss.structured.safe',
   const dw=node.addDOMWidget('moss_roles','MOSS_STRUCTURED',root,{serialize:false,hideOnZoom:false});
   dw.computeLayoutSize=()=>({minWidth:340,minHeight:490});
   node.setSize([Math.max(node.size?.[0]||0,450),Math.max(node.size?.[1]||0,645)]);
- const oldStateCallback=sw.callback;sw.callback=function(){const r=oldStateCallback?.apply(this,arguments);if(!suppressRender)render();return r;};const oldPanelCallback=pw.callback;pw.callback=function(){const r=oldPanelCallback?.apply(this,arguments);render();return r;};const oldConfigure=node.onConfigure;node.onConfigure=function(){const r=oldConfigure?.apply(this,arguments);queueMicrotask(render);return r;};
+ const oldStateCallback=sw.callback;sw.callback=function(){const r=oldStateCallback?.apply(this,arguments);if(!suppressRender)render();return r;};const oldPanelCallback=pw.callback;pw.callback=function(){const r=oldPanelCallback?.apply(this,arguments);render();return r;};const oldConfigure=node.onConfigure;node.onConfigure=function(){const r=oldConfigure?.apply(this,arguments);queueMicrotask(()=>{const requested=(node.properties?.moss_ui_language==='zh'||node.properties?.moss_ui_language==='en')?node.properties.moss_ui_language:(()=>{try{return window.localStorage.getItem(UI_LANGUAGE_KEY)==='zh'?'zh':'en';}catch(_){return 'en';}})();if(requested!==uiLanguage)uiLanguage=requested;render();});return r;};
  const onPanelEvt = (e) => {
     if(e?.detail?.origin && String(findLayoutSource()?.id)!==String(e.detail.origin.id))return;
     const previous = Number(pw.value);
@@ -1290,9 +1414,20 @@ app.registerExtension({name:'moss.structured.safe',
   };
   const bus = (typeof window !== 'undefined' ? window : globalThis);
   bus.addEventListener(PANEL_SELECTED_EVENT, onPanelEvt);
+  const onLanguageChange = (event) => {
+    if(event?.detail?.source===node)return;
+    const next=event?.detail?.language==='zh'?'zh':'en';
+    if(next===uiLanguage)return;
+    uiLanguage=next;
+    node.properties=node.properties||{};
+    node.properties.moss_ui_language=next;
+    render();
+  };
+  bus.addEventListener(UI_LANGUAGE_EVENT,onLanguageChange);
   const oldRemoved = node.onRemoved;
   node.onRemoved = function () {
     bus.removeEventListener(PANEL_SELECTED_EVENT, onPanelEvt);
+    bus.removeEventListener(UI_LANGUAGE_EVENT,onLanguageChange);
     clearTimeout(queryTimer); querySerial++;
     return oldRemoved?.apply(this, arguments);
   };

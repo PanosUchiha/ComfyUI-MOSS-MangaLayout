@@ -374,7 +374,7 @@ def build_prompt(panels, width, height, meta, page_caption, characters, backgrou
               "bbox_coord_space": "abs_centralized", "bbox_format": "yxyx"}
     slots=[p.get('panel_id',i) for i,p in enumerate(panels,1)]
     if any(type(k)!=int or k<1 for k in slots) or len(set(slots))!=len(slots):
-        raise ValueError('分格 ID 必须是唯一正整数')
+        raise ValueError('panel_id must be a unique positive integer')
     if slots!=list(range(1,n+1)):
         layout['_moss_slots']=slots
     if panels and panels[0].get('_opts'):
@@ -489,7 +489,7 @@ class MOSSPanelRegionMap:
 
 
 NODE_CLASS_MAPPINGS = {"MOSSMangaLayoutEditor": MOSSMangaLayoutEditor, "MOSSPanelRegionMap": MOSSPanelRegionMap}
-NODE_DISPLAY_NAME_MAPPINGS = {"MOSSMangaLayoutEditor": "MOSS Manga Layout Editor", "MOSSPanelRegionMap": "MOSS 分格色区图 / Region Map"}
+NODE_DISPLAY_NAME_MAPPINGS = {"MOSSMangaLayoutEditor": "MOSS Manga Layout Editor", "MOSSPanelRegionMap": "MOSS Panel Region Map"}
 
 # Chinese easy-input node (keeps Layout Editor intact)
 from .chinese_script import NODE_CLASS_MAPPINGS as _ZH_MAP, NODE_DISPLAY_NAME_MAPPINGS as _ZH_NAMES

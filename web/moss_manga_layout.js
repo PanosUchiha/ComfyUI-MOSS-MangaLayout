@@ -1723,7 +1723,7 @@ function setup(node, opts = {}) {
 
       const rowUse = document.createElement("div");
       rowUse.style.cssText = "display:flex;gap:6px;margin-top:4px;align-items:center;flex-wrap:wrap";
-      rowUse.append(lab"Purpose");
+      rowUse.append(lab("Purpose"));
       const kind = mk("select");
       KINDS.forEach(k => kind.add(new Option((KIND_ZH[k] || k) + " (" + k + ")", k)));
       kind.value = t.kind || "speech";
@@ -1739,7 +1739,7 @@ function setup(node, opts = {}) {
 
       const rowStyle = document.createElement("div");
       rowStyle.style.cssText = "display:flex;gap:6px;margin-top:4px;align-items:center;flex-wrap:wrap";
-      rowStyle.append(lab"Bubble style");
+      rowStyle.append(lab("Bubble style"));
       const styleSel = mk("select");
       STYLES.forEach(st => styleSel.add(new Option(zh ? (STYLE_ZH[st] || st) : st, st)));
       styleSel.value = resolveStyle(t);
@@ -1750,7 +1750,7 @@ function setup(node, opts = {}) {
       // Tail: the switch replaces "delete tail" so a hidden tail keeps its coordinates.
       const rowTail = document.createElement("div");
       rowTail.style.cssText = "display:flex;gap:6px;margin-top:4px;align-items:center;flex-wrap:wrap";
-      rowTail.append(lab"Tail");
+      rowTail.append(lab("Tail"));
       const tl = resolveTail(t);
       const framed = resolveStyle(t) !== "plain";
       const tailCb = mk("input", { type: "checkbox" });
@@ -1786,7 +1786,7 @@ function setup(node, opts = {}) {
 
       const rowSp = document.createElement("div");
       rowSp.style.cssText = "display:flex;gap:6px;margin-top:4px;align-items:center;flex-wrap:wrap";
-      rowSp.append(lab"Speaker (optional)");
+      rowSp.append(lab("Speaker (optional)"));
       const sp = mk("input", { value: t.speaker || "", placeholder: "Speaker (optional)" }, "flex:1;min-width:100px");
       sp.addEventListener("focus", snapshot);
       sp.oninput = () => { t.speaker = sp.value; save(); };

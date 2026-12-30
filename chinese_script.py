@@ -209,7 +209,7 @@ def parse_chinese_script(script: str) -> list[dict[str, Any]]:
 def _geom_from_preset(name: str) -> dict[str, Any]:
     name = PRESET_ALIASES.get(name, name)
     if name not in PRESET_GEOMS:
-        raise ValueError(f"未知版式预设: {name}. 可选: {', '.join(PRESET_GEOMS)}")
+        raise ValueError(f"Unknown layout preset: {name}. Available options: {', '.join(PRESET_GEOMS)}")
     return json.loads(json.dumps(PRESET_GEOMS[name]))
 
 
@@ -334,8 +334,8 @@ def _overlay_script(panels_zh: list[dict[str, Any]], script_panels: list[dict[st
         return panels_zh
     if panels_zh and len(script_panels) != len(panels_zh):
         raise ValueError(
-            f"脚本格数({len(script_panels)})与布局格数({len(panels_zh)})不一致。"
-            "请在编辑器里用 +/−格子对齐，或改脚本，或点「从脚本写入格子」前先确认。"
+            f"Script panel count ({len(script_panels)}) does not match layout panel count ({len(panels_zh)})."
+            "Use +/− Panel in the editor to align the counts, edit the script, or confirm before applying the script to panels."
         )
     if not panels_zh:
         # Script-only: promote bubbles into all_texts
@@ -389,7 +389,7 @@ def _overlay_script(panels_zh: list[dict[str, Any]], script_panels: list[dict[st
     if strict:
         missing = [m["index"] for m in merged if not m.get("action")]
         if missing:
-            raise ValueError(f"这些格子缺少动作描述：{missing}。请在检视器「动作」里填写，或写进脚本。")
+            raise ValueError(f"These panels are missing an action description: {missing}. Fill in the Action field in the inspector or add it to the script.")
     return merged
 
 
@@ -415,11 +415,11 @@ def build_moss_from_chinese(
     W, H = width, height
     gpanels = geom.get("panels") or []
     if not panels_zh:
-        raise ValueError("分镜为空：请在脚本或布局编辑器里至少写一格动作，例如 第1格：开门挥手，台词：老师早")
+        raise ValueError("The storyboard is empty. Add at least one panel with an action in the script or layout editor.")
     if len(panels_zh) > len(gpanels):
         raise ValueError(
-            f"故事有 {len(panels_zh)} 格，但当前版式只有 {len(gpanels)} 格。"
-            "请换预设、在编辑器加格子，或减少脚本格数。"
+            f"The script has {len(panels_zh)} panels, but the selected preset contains only {len(gpanels)} panels."
+            "Choose another preset, add panels in the editor, or reduce the number of panels in the script."
         )
 
     chars = (characters or DEFAULT_CHARS).strip()
@@ -608,7 +608,7 @@ class MOSSMangaChineseScript:
                 "layout_json": ("STRING", {
                     "default": "",
                     "multiline": True,
-                    "tooltip": "由内嵌布局编辑器维护：格子位置/宽高/间距与每格动作台词。可留空，打开节点后自动生成。",
+                    "tooltip": "Maintained by the embedded layout editor: panel position, size, spacing, and each panel's action and dialogue. Leave blank to generate it automatically when the node opens.",
                 }),
                 "strict_validate": ("BOOLEAN", {"default": True}),
             },
@@ -627,7 +627,7 @@ class MOSSMangaChineseScript:
         layout_raw = (layout_json or "").strip()
 
         if layout_preset == "自定义" and not layout_raw:
-            raise ValueError("版式选「自定义」时需要 layout_json（用节点里的布局编辑器拖格子，或从自由布局工作流粘贴）")
+            raise ValueError("The Custom preset requires layout_json. Arrange panels in the embedded layout editor or paste a layout from a free-layout workflow.")
 
         if layout_raw:
             geom = _geom_from_layout_json(layout_raw, width, height)
@@ -636,7 +636,7 @@ class MOSSMangaChineseScript:
             if strict_validate:
                 missing = [pz.get("index", i + 1) for i, pz in enumerate(panels_zh) if not str(pz.get("action") or "").strip()]
                 if missing:
-                    raise ValueError(f"这些格子缺少动作描述：{missing}。请在检视器「动作」里填写，或写进脚本。")
+                    raise ValueError(f"These panels are missing an action description: {missing}. Fill in the Action field in the inspector or add it to the script.")
             # keep geom texts in sync when script created placeholder entries
             for i, pz in enumerate(panels_zh):
                 if i < len(geom["panels"]) and pz.get("all_texts"):
@@ -660,13 +660,13 @@ class MOSSMangaChineseScript:
             panels_zh = script_panels
             if strict_validate:
                 if not panels_zh:
-                    raise ValueError("分镜脚本为空，且没有 layout_json。请写脚本或打开布局编辑器。")
+                    raise ValueError("The storyboard script is empty and no layout_json was provided. Enter a script or open the layout editor.")
                 missing = [p.get("index", i + 1) for i, p in enumerate(panels_zh) if not str(p.get("action") or "").strip()]
                 if missing:
-                    raise ValueError(f"这些格子缺少动作描述：{missing}")
+                    raise ValueError(f"These panels are missing an action description: {missing}.")
             if len(panels_zh) > len(geom["panels"]):
                 raise ValueError(
-                    f"脚本有 {len(panels_zh)} 格，版式预设只有 {len(geom['panels'])} 格。"
+                    f"The script has {len(panels_zh)} panels, but the selected preset contains only {len(geom['panels'])} panels."
                 )
 
         prompt, preview_panels = build_moss_from_chinese(
@@ -682,4 +682,4 @@ class MOSSMangaChineseScript:
 
 
 NODE_CLASS_MAPPINGS = {"MOSSMangaChineseScript": MOSSMangaChineseScript}
-NODE_DISPLAY_NAME_MAPPINGS = {"MOSSMangaChineseScript": "MOSS 中文分镜+布局（Legacy）"}
+NODE_DISPLAY_NAME_MAPPINGS = {"MOSSMangaChineseScript": "MOSS Manga Script + Layout (Legacy)"}

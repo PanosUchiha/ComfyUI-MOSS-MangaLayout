@@ -1016,7 +1016,6 @@ function setup(node, opts = {}) {
   const bCheck = mk("button", { textContent: T.check, title: T.checkHint });
   const bExport = mk("button", { textContent: T.exportLayout, title: T.layoutIOHint });
   const bImport = mk("button", { textContent: T.importLayout, title: T.layoutIOHint });
-  const bAdvanced = bJson;
   const bScript = mk("button", { textContent: T.applyScript, title: T.scriptHint || T.syncHelp });
   const lab = t => { const s = document.createElement("span"); s.textContent = t; return s; };
   const buildBanner = document.createElement("div");

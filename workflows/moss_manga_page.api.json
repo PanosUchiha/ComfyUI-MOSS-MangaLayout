@@ -40,7 +40,7 @@
     },
     "class_type": "MOSSMangaLayoutEditor",
     "_meta": {
-      "title": "④ 分镜编辑器"
+      "title": "④ Manga Layout Editor"
     }
   },
   "11": {
@@ -147,7 +147,7 @@
     },
     "class_type": "KSampler",
     "_meta": {
-      "title": "⑩ 采样（25 步 / CFG 2.5 / er_sde + simple）"
+      "title": "⑩ Sampling (25 steps / CFG 2.5 / er_sde + simple)"
     }
   },
   "8": {
@@ -163,7 +163,7 @@
     },
     "class_type": "VAEDecode",
     "_meta": {
-      "title": "⑪ VAE 解码"
+      "title": "⑪ VAE Decode"
     }
   },
   "9": {
@@ -176,7 +176,7 @@
     },
     "class_type": "SaveImage",
     "_meta": {
-      "title": "⑫ 保存整页"
+      "title": "⑫ Save full page"
     }
   }
 }

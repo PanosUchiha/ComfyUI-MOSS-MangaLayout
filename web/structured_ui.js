@@ -637,9 +637,9 @@ app.registerExtension({name:'moss.structured.safe',
       const r = await fetch('/moss_vocab/search', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       });
-      if(!r.ok) throw Error(r.status === 404 ? '未安装词库插件（ComfyUI-MOSS-Anima-Vocab-Adapter）' : 'HTTP ' + r.status);
+      if(!r.ok) throw Error(r.status === 404 ? 'Optional vocabulary plugin is not installed (ComfyUI-MOSS-Anima-Vocab-Adapter)' : 'HTTP ' + r.status);
       const data = await r.json();
-      if(!data || data.success === false) throw Error((data && data.message) || '词库响应无效');
+      if(!data || data.success === false) throw Error((data && data.message) || 'Invalid vocabulary response');
       return data;
     };
 
@@ -663,28 +663,28 @@ app.registerExtension({name:'moss.structured.safe',
       bar.replaceChildren();
       const chips = el('div',null,'mr-groups');
       for(const g of groups){
-        const b = button(g.zh, () => { group = g.key; page = 0; refresh(); }, '只看'+g.zh);
+        const b = button(g.zh, () => { group = g.key; page = 0; refresh(); }, 'Show only: '+g.zh);
         if(g.key === group) b.setAttribute('aria-pressed','true');
         b.onmousedown = (e) => e.preventDefault();
         chips.append(b);
       }
-      const r18Btn = button('R18', () => { r18 = !r18; page = 0; refresh(); }, '显示 / 隐藏 R18 词条');
+      const r18Btn = button('R18', () => { r18 = !r18; page = 0; refresh(); }, 'Show / hide R18 tags');
       r18Btn.className = 'mr-r18';
       if(r18) r18Btn.setAttribute('aria-pressed','true');
       r18Btn.onmousedown = (e) => e.preventDefault();
       chips.append(r18Btn);
       bar.append(chips);
       if(status){ bar.append(el('small',status)); bar.hidden = false; return; }
-      if(!items.length){ bar.append(el('small','无匹配词条')); bar.hidden = false; return; }
+      if(!items.length){ bar.append(el('small','No matching tags')); bar.hidden = false; return; }
       const pills = el('div',null,'mr-pills');
       for(const t of items) pills.append(pill(t));
       bar.append(pills);
       const pager = el('div',null,'mr-pager');
-      const prev = button('‹ 上一页', () => { if(page > 0){ page--; refresh(); } }, '上一页');
-      const next = button('下一页 ›', () => { if(page < pages - 1){ page++; refresh(); } }, '下一页');
+      const prev = button('‹ Previous', () => { if(page > 0){ page--; refresh(); } }, 'Previous page');
+      const next = button('Next ›', () => { if(page < pages - 1){ page++; refresh(); } }, 'Next page');
       prev.disabled = page <= 0; next.disabled = page >= pages - 1;
       prev.onmousedown = next.onmousedown = (e) => e.preventDefault();
-      pager.append(prev, el('small',`第 ${page + 1} / ${pages} 页 · 共 ${total} 条`), next);
+      pager.append(prev, el('small',`Page ${page + 1} / ${pages} · ${total} tags`), next);
       bar.append(pager);
       bar.hidden = false;
     }
@@ -694,7 +694,7 @@ app.registerExtension({name:'moss.structured.safe',
       const term = segmentAt(area.value, area.selectionStart).segment.trim();
       // 正在续写自然语言：联想条让路，不查询、不占位、不抢注意力。
       if(looksLikeSentence(term)){ items = []; total = 0; pages = 1; status = ''; bar.hidden = true; return; }
-      status = '查询中…';
+      status = 'Searching…';
       draw();
       try {
         const req = vocabRequests({ scope, mains: cfg.mains || null, searchMains: cfg.searchMains || null, term, group, page, r18, groups });
@@ -714,7 +714,7 @@ app.registerExtension({name:'moss.structured.safe',
       } catch (e) {
         if(my !== serial) return;
         items = []; total = 0; pages = 1;
-        status = '词库不可用：' + (e && e.message ? e.message : e);
+        status = 'Vocabulary unavailable: ' + (e && e.message ? e.message : e);
       }
       draw();
     }
@@ -734,6 +734,21 @@ app.registerExtension({name:'moss.structured.safe',
   /** Chips come from the plugin's own subgroups, so the front end never
    *  hard-codes a taxonomy it does not own. */
   const subgroupCache = {};
+  const englishGroupName = (name, id) => {
+    const known = new Map([
+      ['全部','All'],['动作','Actions'],['表情','Expressions'],['颜文字','Emoticons'],
+      ['场景','Scenes'],['光线','Lighting'],['氛围天气','Atmosphere & weather'],['天气','Weather'],
+      ['时间','Time'],['服装','Clothing'],['配饰','Accessories'],['持物','Held items'],
+      ['武器','Weapons'],['动物','Animals'],['身份/职业','Identity / occupation'],
+      ['种族','Species'],['体型','Body type'],['外貌','Appearance'],['身体','Body'],
+      ['眼睛','Eyes'],['颜色','Colors'],['发型','Hairstyles'],['室内','Indoors'],
+      ['室外','Outdoors'],['室内外','Indoor / outdoor']
+    ]);
+    if (known.has(String(name || ''))) return known.get(String(name));
+    const tail = String(id || name || '').split(':').pop().replace(/[_-]+/g, ' ').trim();
+    if (!tail || /[\u3400-\u9fff]/.test(tail)) return 'Other';
+    return tail.replace(/\b\w/g, c => c.toUpperCase());
+  };
   async function loadSubgroups(groupId, { all = true } = {}) {
     const cacheKey = groupId + (all ? ':all' : '');
     if(subgroupCache[cacheKey]) return subgroupCache[cacheKey];
@@ -742,7 +757,7 @@ app.registerExtension({name:'moss.structured.safe',
       const r = await fetch('/moss_vocab/subgroups?group_id=' + encodeURIComponent(groupId));
       if(r.ok){
         const list = await r.json();
-        for(const s of Array.isArray(list) ? list : []) out.push({ key: s.id, zh: s.name, subgroup: s.id, main: groupId });
+        for(const s of Array.isArray(list) ? list : []) out.push({ key: s.id, zh: englishGroupName(s.name, s.id), sourceName: s.name, subgroup: s.id, main: groupId });
       }
     } catch (_) {}
     return (subgroupCache[cacheKey] = out);
@@ -758,23 +773,23 @@ app.registerExtension({name:'moss.structured.safe',
    *  跟动作栏天然是一件事；配饰的「动物」组是生物本身（bird / cat / animal_focus），不进动作。 */
   const loadActionGroups = async () => {
     const [acts, accs] = await Promise.all([loadSubgroups('action'), loadSubgroups('accessories', { all: false })]);
-    return [...acts, ...accs.filter((s) => !/动物/.test(String(s.zh || '')))];
+    return [...acts, ...accs.filter((s) => !/动物/.test(String(s.sourceName || s.zh || '')))];
   };
 
   /** 动漫角色检索。角色词在词库里是 category=4：只可搜、不可浏览，括号里必然带作品名，
    *  所以必须显式搜索，并且原样写入下划线形式。词库自带中文译名（10.5 万角色里 95% 有），
    *  中英文都能搜。全程不注册 keydown，输入框只监听 input。 */
   function attachCharacterSearch(area, parent, apply) {
-    const toggle = button('搜角色', () => {
+    const toggle = button('Search characters', () => {
       open = !open;
       wrap.hidden = !open;
       if(open){ input.value = ''; pills.replaceChildren(); status.textContent = ''; input.focus(); }
-    }, '搜索动漫角色（category=4，仅搜索）');
+    }, 'Search anime characters (category 4; search only)');
     toggle.className = 'mr-chartoggle';
     const wrap = el('div', null, 'mr-charsearch');
     const input = el('input');
-    input.type = 'text'; input.placeholder = '角色名，中英文都行：初音未来 / sakurako';
-    input.setAttribute('aria-label', '搜索动漫角色');
+    input.type = 'text'; input.placeholder = 'Character name or tag (English or Chinese): Hatsune Miku / sakurako';
+    input.setAttribute('aria-label', 'Search anime characters');
     const status = el('small');
     const pills = el('div', null, 'mr-pills');
     wrap.append(input, status, pills);
@@ -785,18 +800,18 @@ app.registerExtension({name:'moss.structured.safe',
       const q = input.value.trim();
       const my = ++serial;
       pills.replaceChildren(); status.textContent = '';
-      if(q.length < 2){ status.textContent = '至少输入 2 个字符'; return; }
-      status.textContent = '查询中…';
+      if(q.length < 2){ status.textContent = 'Enter at least 2 characters'; return; }
+      status.textContent = 'Searching…';
       try {
         const r = await fetch('/moss_vocab/search', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ query: q, mode: 'precision', mains: ['people'], limit: SUGGEST_FETCH, offset: 0, hide_nsfw: true }),
         });
-        if(!r.ok) throw Error(r.status === 404 ? '未安装词库插件（ComfyUI-MOSS-Anima-Vocab-Adapter）' : 'HTTP ' + r.status);
+        if(!r.ok) throw Error(r.status === 404 ? 'Optional vocabulary plugin is not installed (ComfyUI-MOSS-Anima-Vocab-Adapter)' : 'HTTP ' + r.status);
         const data = await r.json();
         if(my !== serial) return;
         const hits = filterVocabTags(data.tags || [], { scope: 'character' }).slice(0, SUGGEST_PAGE);
-        status.textContent = hits.length ? `共 ${hits.length} 个角色` : '没有匹配的角色';
+        status.textContent = hits.length ? `${hits.length} characters found` : 'No matching characters';
         for(const t of hits){
           const b = button(characterLabel(t), () => {
             const res = insertTagAtSegment(area.value, area.selectionStart, t.tag);
@@ -809,7 +824,7 @@ app.registerExtension({name:'moss.structured.safe',
           pills.append(b);
         }
       } catch (e) {
-        if(my === serial) status.textContent = '词库不可用：' + (e && e.message ? e.message : e);
+        if(my === serial) status.textContent = 'Vocabulary unavailable: ' + (e && e.message ? e.message : e);
       }
     };
     input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 200); });
@@ -824,17 +839,17 @@ app.registerExtension({name:'moss.structured.safe',
     const head = row(el('span',cfg.label));
     const sel = el('select'), input = el('input');
     sel.setAttribute('aria-label',cfg.label);
-    input.type = 'text'; input.hidden = true; input.placeholder = '输入英文 tag';
-    input.setAttribute('aria-label',cfg.label + '（自定义）');
+    input.type = 'text'; input.hidden = true; input.placeholder = 'Enter an English tag';
+    input.setAttribute('aria-label',cfg.label + ' (custom)');
     const presets = Array.isArray(cfg.presets) ? cfg.presets : [];
     const cur = cfg.value == null ? '' : String(cfg.value);
     const add = (v, t) => { const o = el('option', t); o.value = v; sel.append(o); };
     if(cfg.inheritLabel) add(INHERIT, cfg.inheritLabel);
-    add('', '不指定（空）');
+    add('', 'Not specified (empty)');
     for(const p of presets) add(p.tag, `${p.zh} (${p.tag})`);
     const known = presets.some((p) => p.tag === cur);
-    if(cfg.hasKey && !known && cur !== '' && cur !== INHERIT && cur !== CUSTOM) add(cur, `自定义: ${cur}`);
-    add(CUSTOM, '自定义输入…');
+    if(cfg.hasKey && !known && cur !== '' && cur !== INHERIT && cur !== CUSTOM) add(cur, `Custom: ${cur}`);
+    add(CUSTOM, 'Custom input…');
     sel.value = (cfg.hasKey || !cfg.inheritLabel) ? cur : INHERIT;
     if(sel.selectedIndex < 0) sel.value = '';
     input.value = cur;
@@ -1177,10 +1192,10 @@ app.registerExtension({name:'moss.structured.safe',
         const r=await fetch('/moss_vocab/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:term,scope:category==='only'?'r18':'all',hide_nsfw:category!=='show',source:'all',mode:searchMode,limit:40,offset:0})});
         if(!r.ok)throw Error(r.status===404?'未安装可选词库插件':'HTTP '+r.status);
         const data=await r.json();if(serial!==querySerial)return;
-        if(data.success!==true||!Array.isArray(data.tags))throw Error('词库响应无效');
+        if(data.success!==true||!Array.isArray(data.tags))throw Error('Invalid vocabulary response');
         list.textContent=data.matched===false?data.message||'未识别分类':`返回 ${data.tags.length} 条`;
         for(const v of data.tags)list.append(button((v.cn||v.translation||'')+' · '+v.tag,()=>apply(v.tag),[v.src,v.status,v.semantic_group].join(' · ')));
-      } catch(e){if(serial===querySerial)list.textContent='词库不可用：'+e.message;}
+      } catch(e){if(serial===querySerial)list.textContent='Vocabulary unavailable: '+e.message;}
     }
     results();
   }

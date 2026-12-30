@@ -1085,7 +1085,7 @@ app.registerExtension({name:'moss.structured.safe',
       const status=el('small');
       const sync=()=>{
         reset.hidden=!Object.hasOwn(record()??{},key);
-        status.textContent=reset.hidden?'默认':record()[key]===''?'已置空':'本格';
+        status.textContent=reset.hidden?'Default':record()[key]===''?'Cleared':'Panel override';
       };
       const write=v=>{edit()[key]=v;sync();};
       if(key==='gaze'){
@@ -1095,45 +1095,45 @@ app.registerExtension({name:'moss.structured.safe',
           value:record()?.[key]??actor[key]??'',
           hasKey:Object.hasOwn(record()??{},key),
           presets:GAZE_PRESETS,
-          inheritLabel:'沿用角色默认'+(actor.gaze?`（${actor.gaze}）`:'（空）'),
+          inheritLabel:'Inherit character default'+(actor.gaze?` (${actor.gaze})`:' (empty)'),
           onInherit:()=>change(()=>{delete edit().gaze;pruneEmptyPanelActor(state,id,actor.id);}),
           onPick:v=>change(()=>{write(v);}),
           onWrite:v=>{write(v);commit(JSON.stringify(state),false);},
         });
         head.append(status,reset);sync();
       }else{
-        const {head}=field(content,label,record()?.[key]??actor[key],write,'可留空',
+        const {head}=field(content,label,record()?.[key]??actor[key],write,'Optional',
           key==='expression'
             ? {suggest:{scope:'expression',groups:EXPRESSION_GROUPS}}
             : {suggest:{scope:'action', searchMains:['action','accessories'], loadGroups:loadActionGroups}});
         head.append(status,reset);sync();
       }
     }
-    const clothes=el('section'), modes=row(el('strong','服装'));
+    const clothes=el('section'), modes=row(el('strong','Outfit'));
     clothes.append(modes);root.append(clothes);
     const mode=outfitModeFor(record());
     const current=()=>visibleOutfitForSlots(state,ids,position,actor.id);
-    for(const [value,title] of [['inherit','沿用'],['override','本格换装']]){
+    for(const [value,title] of [['inherit','Inherit'],['override','Change outfit in this panel']]){
       const label=el('label'), radio=el('input');
       radio.type='radio';radio.name=radioName;radio.value=value;radio.checked=value===mode;
       radio.onchange=()=>{
         if(!radio.checked)return;
         const prior=current().value;
         change(()=>setPanelOutfitMode(edit(),value,prior));
-        if(value==='override')root.querySelector('[aria-label="本格服装"]')?.focus();
+        if(value==='override')root.querySelector('[aria-label="Panel outfit"]')?.focus();
       };
       label.append(radio,title);modes.append(label);
     }
     const badges=row(), details=el('details'), full=el('div');
     badges.classList.add('mr-history');
-    const summary=el('summary','查看服装详情');details.append(summary,full);
+    const summary=el('summary','View outfit history');details.append(summary,full);
     details.open=historyOpen;details.ontoggle=()=>{if(root.contains(details))historyOpen=details.open;};
     function refreshHistory(){
       const rows=outfitRowsForSlots(state,ids,actor.id,ids.length||position);
       badges.replaceChildren();full.replaceChildren();
       for(const r of rows){
-        const tag=r.source==='override'?'覆盖':r.source==='character'&&r.n===1?'默认':'沿用';
-        const text=r.value||'（无描述）';
+        const tag=r.source==='override'?'Override':r.source==='character'&&r.n===1?'Default':'Inherited';
+        const text=r.value||'(no description)';
         if(rows.length<=6||Math.abs(position-r.n)<=1){
           const badge=el('span',`G${r.n} ${tag}`);badge.title=text;
           if(r.n===position)badge.setAttribute('aria-current','true');
@@ -1142,21 +1142,21 @@ app.registerExtension({name:'moss.structured.safe',
         full.append(el('div',`G${r.n} ${tag} · ${text}`));
       }
       const source=current();
-      summary.textContent=(source.source==='previous'?`沿用第 ${source.sourcePanel} 格`:source.source==='override'?'Panel override':'角色默认')+' · 查看详情';
+      summary.textContent=(source.source==='previous'?`Inherited from panel ${source.sourcePanel}`:source.source==='override'?'Panel override':'Character default')+' · View details';
     }
-    if(mode==='override')field(clothes,'本格服装',record().outfit,v=>{
+    if(mode==='override')field(clothes,'Panel outfit',record().outfit,v=>{
       setPanelOutfitMode(edit(),'override',v);refreshHistory();
-    },'留空表示无服装描述');
+    },'Leave blank to remove the outfit description');
     clothes.append(badges,details);refreshHistory();
     root.append(tail);
   }
 
   function renderVocab(box,{actor,id,position,ids,edit,panel},binding){
-    const destinations=[['identity','角色身份'],['outfit','服装'],...activities,['scene','整页场景'],['style','整页风格'],['camera','本格镜头']];
-    const scopePicker=select('选词范围',[['panel','本格'],['page','角色默认']],scope,v=>{scope=v;});
+    const destinations=[['identity','Character identity'],['outfit','Outfit'],...activities,['scene','Page scene'],['style','Page style'],['camera','Panel camera']];
+    const scopePicker=select('Insert scope',[['panel','This panel'],['page','Character default']],scope,v=>{scope=v;});
     const syncScope=()=>{scopePicker.hidden=['identity','scene','style','camera'].includes(destination);};
-    const dest=select('插入目标',destinations,destination,v=>{destination=v;syncScope();});
-    syncScope();box.append(row('插入目标',scopePicker,dest));
+    const dest=select('Insert into',destinations,destination,v=>{destination=v;syncScope();});
+    syncScope();box.append(row('Insert into',scopePicker,dest));
     function apply(value,replace=false){
       if(!value)return;
       change(()=>{
@@ -1169,31 +1169,31 @@ app.registerExtension({name:'moss.structured.safe',
       });
     }
     if(tw){
-      const buffer=el('textarea');buffer.value=tw.value??'';buffer.rows=2;buffer.placeholder='上游缓冲词';buffer.setAttribute('aria-label','上游缓冲词');
+      const buffer=el('textarea');buffer.value=tw.value??'';buffer.rows=2;buffer.placeholder='Upstream buffer tags';buffer.setAttribute('aria-label','Upstream buffer tags');
       buffer.oninput=()=>{tw.value=buffer.value;tw.callback?.(tw.value);app.graph?.setDirtyCanvas(true,true);};
-      box.append(buffer,row(button('追加缓冲词',()=>apply(buffer.value.trim())),button('替换为缓冲词',()=>apply(buffer.value.trim(),true))));
+      box.append(buffer,row(button('Append buffer tags',()=>apply(buffer.value.trim())),button('Replace with buffer tags',()=>apply(buffer.value.trim(),true))));
     }
     if(bw){
       const bind=value=>{bw.value=JSON.stringify(value);bw.callback?.(bw.value);app.graph?.setDirtyCanvas(true,true);render();};
       const targetScope=()=>destination==='camera'?'panel':(['identity','scene','style'].includes(destination)?'page':scope);
-      const status=binding?.enabled?`${binding.actor_id||'整页'} · ${binding.scope==='page'?'整页':binding.panel_id!=null?'分格 ID '+binding.panel_id:'第 '+binding.panel+' 格'} · ${binding.field}`:binding?'未绑定':'绑定 JSON 无效';
-      box.append(el('small',status),row(button('生成时追加到目标',()=>bind({enabled:true,actor_id:actor.id,scope:targetScope(),panel:position,panel_id:id,field:destination,mode:'append'})),button('停用连线绑定',()=>bind({}))));
+      const status=binding?.enabled?`${binding.actor_id||'Page-wide'} · ${binding.scope==='page'?'Page-wide':binding.panel_id!=null?'Panel ID '+binding.panel_id:'Panel '+binding.panel} · ${binding.field}`:binding?'Not bound':'Invalid binding JSON';
+      box.append(el('small',status),row(button('Append to target during generation',()=>bind({enabled:true,actor_id:actor.id,scope:targetScope(),panel:position,panel_id:id,field:destination,mode:'append'})),button('Disable link binding',()=>bind({}))));
     }
-    const query=el('input'),list=el('div');query.type='search';query.value=search;query.placeholder='搜索通用词库';
+    const query=el('input'),list=el('div');query.type='search';query.value=search;query.placeholder='Search the general vocabulary';
     list.style.cssText='max-height:170px;overflow-y:auto;overflow-x:hidden';
-    box.append(row(select('搜索模式',[['precision','精准搜索'],['category','分类搜索']],searchMode,v=>{searchMode=v;results();}),
-      select('内容过滤',[['hide','隐藏 R18'],['show','显示全部'],['only','只看 R18']],category,v=>{category=v;results();}),query),list);
+    box.append(row(select('Search mode',[['precision','Exact search'],['category','Browse categories']],searchMode,v=>{searchMode=v;results();}),
+      select('Content filter',[['hide','Hide R18'],['show','Show all'],['only','R18 only']],category,v=>{category=v;results();}),query),list);
     query.oninput=()=>{search=query.value;clearTimeout(queryTimer);querySerial++;queryTimer=setTimeout(results,180);};
     async function results(){
       const serial=++querySerial,term=search.trim();list.replaceChildren();
       if(!term)return;
-      list.textContent='正在查询…';
+      list.textContent='Searching…';
       try {
         const r=await fetch('/moss_vocab/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:term,scope:category==='only'?'r18':'all',hide_nsfw:category!=='show',source:'all',mode:searchMode,limit:40,offset:0})});
-        if(!r.ok)throw Error(r.status===404?'未安装可选词库插件':'HTTP '+r.status);
+        if(!r.ok)throw Error(r.status===404?'Optional vocabulary plugin is not installed':'HTTP '+r.status);
         const data=await r.json();if(serial!==querySerial)return;
         if(data.success!==true||!Array.isArray(data.tags))throw Error('Invalid vocabulary response');
-        list.textContent=data.matched===false?data.message||'未识别分类':`返回 ${data.tags.length} 条`;
+        list.textContent=data.matched===false?data.message||'Unrecognized category':`${data.tags.length} tags returned`;
         for(const v of data.tags)list.append(button((v.cn||v.translation||'')+' · '+v.tag,()=>apply(v.tag),[v.src,v.status,v.semantic_group].join(' · ')));
       } catch(e){if(serial===querySerial)list.textContent='Vocabulary unavailable: '+e.message;}
     }
@@ -1202,18 +1202,18 @@ app.registerExtension({name:'moss.structured.safe',
 
   function renderTools(ctx,binding){
     const tools=el('section');root.append(tools);
-    tools.append(row(button('检查 / 最终提示词',()=>void openStructuredPreview()),button('导入人物卡',importCharacterCards),button('导出人物卡',exportCharacterCards),
-      button(rawOpen?'收起原始 JSON':'原始 JSON',()=>{rawOpen=!rawOpen;render();})));
+    tools.append(row(button('Check / final prompt',()=>void openStructuredPreview()),button('Import character cards',importCharacterCards),button('Export character cards',exportCharacterCards),
+      button(rawOpen?'Hide raw JSON':'Raw JSON',()=>{rawOpen=!rawOpen;render();})));
     if(rawOpen)showJSON(tools);
     if(!ctx)return;
     // 本格镜头已改为单格编辑区内的预设下拉，这里不再重复放一个输入框。
-    tools.append(button(vocabOpen?'收起词库与绑定':'词库与 Anima 连线绑定',()=>{vocabOpen=!vocabOpen;render();}));
+    tools.append(button(vocabOpen?'Hide vocabulary and bindings':'Vocabulary and Anima link binding',()=>{vocabOpen=!vocabOpen;render();}));
     if(vocabOpen)renderVocab(tools,ctx,binding);
   }
   function showJSON(parent){
-    const raw=el('textarea'),error=el('small');raw.rows=6;raw.value=sw.value;raw.setAttribute('aria-label','原始 JSON');
-    parent.append(raw,row(button('应用 JSON',()=>{
-      if(!isStateJson(raw.value)){error.textContent='结构无效：characters 需为对象数组且 id 非空唯一；panels 与 actors 需为对象';return;}
+    const raw=el('textarea'),error=el('small');raw.rows=6;raw.value=sw.value;raw.setAttribute('aria-label','Raw JSON');
+    parent.append(raw,row(button('Apply JSON',()=>{
+      if(!isStateJson(raw.value)){error.textContent='Invalid structure: characters must be an array of objects with unique, non-empty IDs; panels and actors must be objects.';return;}
       push();rawOpen=false;commit(raw.value,true);
     }),error));
   }
@@ -1221,34 +1221,34 @@ app.registerExtension({name:'moss.structured.safe',
     clearTimeout(queryTimer);querySerial++;
     const scroll=root.scrollTop;
     root.replaceChildren(css);
-    const undoButton=button('↶',()=>undo(history,future),'撤销');
-    const redoButton=button('↷',()=>undo(future,history),'重做');
+    const undoButton=button('↶',()=>undo(history,future),'Undo');
+    const redoButton=button('↷',()=>undo(future,history),'Redo');
     let binding;
     try{binding=JSON.parse(bw?.value||'{}');}catch{binding=null;}
-    const more=button((binding?.enabled?'● ':'')+(toolsOpen?'收起 ▴':'更多 ▾'),()=>{
+    const more=button((binding?.enabled?'● ':'')+(toolsOpen?'Hide ▴':'More ▾'),()=>{
       toolsOpen=!toolsOpen;render();
       if(toolsOpen)root.lastElementChild.scrollIntoView({block:'nearest'});
     });
     more.setAttribute('aria-expanded',String(toolsOpen));
     const help=el('small',caption);help.hidden=true;
-    root.append(row(el('strong','人物绑定'),undoButton,redoButton,more,button('?',()=>{help.hidden=!help.hidden;},caption)),help);
+    root.append(row(el('strong','Character state'),undoButton,redoButton,more,button('?',()=>{help.hidden=!help.hidden;},caption)),help);
     if(!isStateJson(sw.value)){
-      root.append(el('div','人物数据无效：请检查 characters（唯一非空 id）与 panels 结构，修复原始 JSON'));showJSON(root);return;
+      root.append(el('div','Invalid character data: ensure characters contains objects with unique, non-empty IDs and panels has a valid structure. Repair the raw JSON.'));showJSON(root);return;
     }
     state=JSON.parse(sw.value);
     const ids=slots(), position=Number(pw.value)||1;
     const actor=state.characters.find(a=>a.id===actorId)||state.characters[0];actorId=actor?.id||'';
     const context=el('section');root.append(context);
     const max=ids.length||64;
-    const positions=Array.from({length:max},(_,i)=>[i+1,`第 ${i+1} 格`]);
-    if(position>max)positions.unshift([position,'请选择分格']);
-    const panelPick=select('当前格',positions,position,v=>{applyLayoutPanelSelection(pw,v);app.graph?.setDirtyCanvas(true,true);});
-    const pick=select('角色',state.characters.map(a=>[a.id,actorLabel(a)]),actorId,v=>{actorId=v;render();});
+    const positions=Array.from({length:max},(_,i)=>[i+1,`Panel ${i+1}`]);
+    if(position>max)positions.unshift([position,'Select a panel']);
+    const panelPick=select('Current panel',positions,position,v=>{applyLayoutPanelSelection(pw,v);app.graph?.setDirtyCanvas(true,true);});
+    const pick=select('Character',state.characters.map(a=>[a.id,actorLabel(a)]),actorId,v=>{actorId=v;render();});
     pick.style.flex='1 1 108px';pick.title=actor?.identity||'';
     const focusProfile=()=>{root.scrollTop=0;root.querySelector('[aria-label="身份 / 外观"]')?.focus({preventScroll:true});};
-    const pencil=button('✎',()=>{profileOpen=!profileOpen;render();if(profileOpen)focusProfile();},'编辑角色资料');
+    const pencil=button('✎',()=>{profileOpen=!profileOpen;render();if(profileOpen)focusProfile();},'Edit character profile');
     pencil.disabled=!actor;pencil.setAttribute('aria-expanded',String(profileOpen));
-    const add=button('＋ 新角色',()=>{
+    const add=button('+ Add character',()=>{
       change(()=>{
         let n=1;while(state.characters.some(a=>a.id==='actor'+n))n++;
         actorId='actor'+n;profileOpen=true;
@@ -1256,9 +1256,9 @@ app.registerExtension({name:'moss.structured.safe',
       });focusProfile();
     });
     add.className='mr-new';
-    const sceneBtn=button('场景',()=>{sceneOpen=!sceneOpen;render();},'整页场景 / 背景 / 画风');
+    const sceneBtn=button('Scene',()=>{sceneOpen=!sceneOpen;render();},'Page-wide scene, background, and style');
     sceneBtn.setAttribute('aria-expanded',String(sceneOpen));
-    context.append(row('角色',pick,pencil,add,sceneBtn,panelPick));
+    context.append(row('Character',pick,pencil,add,sceneBtn,panelPick));
     if(actor&&profileOpen)renderProfile(actor,pick);
     if(sceneOpen)renderScene();
     let ctx;
@@ -1277,7 +1277,7 @@ app.registerExtension({name:'moss.structured.safe',
   function renderFailure(e) {
     clearTimeout(queryTimer); querySerial++;
     state = undefined;
-    const message = '人物面板渲染失败：' + (e && e.message ? e.message : String(e));
+    const message = 'Character panel render failed: ' + (e && e.message ? e.message : String(e));
     try {
       root.replaceChildren(css);
       root.append(el('div', message));

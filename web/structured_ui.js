@@ -624,7 +624,13 @@ app.registerExtension({name:'moss.structured.safe',
     'Default Action':'默认动作','Default Expression':'默认表情','Default Gaze':'默认视线',
     'Bubble text':'气泡文字','Speaker (optional)':'说话人（可选）',
     'Panel description: shot size, camera angle, and background':'本格描述：景别、机位和背景',
-    'Character panel render failed:':'人物面板渲染失败：'
+    'Character panel render failed:':'人物面板渲染失败：',
+    'Leave blank to remove the outfit description':'留空表示清除服装描述',
+    'Character identity':'角色身份','Page scene':'整页场景','Page style':'整页画风','Panel camera':'本格镜头',
+    'Override':'覆盖','Inherited':'沿用','(no description)':'（无描述）',
+    'Not bound':'未绑定','Invalid binding JSON':'绑定 JSON 无效',
+    'Optional vocabulary plugin is not installed':'未安装可选词库插件',
+    'Invalid vocabulary response':'词库响应无效'
   };
   const uiText = (value) => {
     const text = String(value ?? '');
@@ -636,8 +642,19 @@ app.registerExtension({name:'moss.structured.safe',
     if (m) return `第 ${m[1]} 格`;
     m = text.match(/^Inherited from panel (\d+)$/);
     if (m) return `沿用第 ${m[1]} 格`;
-    if (text.startsWith('Vocabulary unavailable: ')) return '词库不可用：' + text.slice('Vocabulary unavailable: '.length);
+    if (text.startsWith('Vocabulary unavailable: ')) return '词库不可用：' + uiText(text.slice('Vocabulary unavailable: '.length));
     if (text.startsWith('Failed to import character cards: ')) return '导入人物卡失败：' + text.slice('Failed to import character cards: '.length);
+    if (text.startsWith('Show only: ')) return '仅显示：' + uiText(text.slice('Show only: '.length));
+    let m = text.match(/^(\d+) characters found$/);
+    if (m) return `找到 ${m[1]} 个角色`;
+    m = text.match(/^(\d+) tags returned$/);
+    if (m) return `返回 ${m[1]} 个标签`;
+    m = text.match(/^Page (\d+) \/ (\d+) · (\d+) tags$/);
+    if (m) return `第 ${m[1]} / ${m[2]} 页 · ${m[3]} 个标签`;
+    m = text.match(/^Panel ID (\d+)$/);
+    if (m) return `分格 ID ${m[1]}`;
+    m = text.match(/^G(\d+) (Override|Default|Inherited)(?: · (.*))?$/);
+    if (m) return `第 ${m[1]} 格 ${uiText(m[2])}${m[3] ? ' · ' + m[3] : ''}`;
     if (text.startsWith('Panel ')) return text.replace(/^Panel /, '分格 ');
     return text;
   };
@@ -1246,7 +1263,7 @@ app.registerExtension({name:'moss.structured.safe',
       });
     }
     if(tw){
-      const buffer=el('textarea');buffer.value=tw.value??'';buffer.rows=2;buffer.placeholder='Upstream buffer tags';buffer.setAttribute('aria-label','Upstream buffer tags');
+      const buffer=el('textarea');buffer.value=tw.value??'';buffer.rows=2;buffer.placeholder=uiText('Upstream buffer tags');buffer.setAttribute('aria-label',uiText('Upstream buffer tags'));
       buffer.oninput=()=>{tw.value=buffer.value;tw.callback?.(tw.value);app.graph?.setDirtyCanvas(true,true);};
       box.append(buffer,row(button('Append buffer tags',()=>apply(buffer.value.trim())),button('Replace with buffer tags',()=>apply(buffer.value.trim(),true))));
     }
@@ -1256,7 +1273,7 @@ app.registerExtension({name:'moss.structured.safe',
       const status=binding?.enabled?`${binding.actor_id||'Page-wide'} · ${binding.scope==='page'?'Page-wide':binding.panel_id!=null?'Panel ID '+binding.panel_id:'Panel '+binding.panel} · ${binding.field}`:binding?'Not bound':'Invalid binding JSON';
       box.append(el('small',status),row(button('Append to target during generation',()=>bind({enabled:true,actor_id:actor.id,scope:targetScope(),panel:position,panel_id:id,field:destination,mode:'append'})),button('Disable link binding',()=>bind({}))));
     }
-    const query=el('input'),list=el('div');query.type='search';query.value=search;query.placeholder='Search the general vocabulary';
+    const query=el('input'),list=el('div');query.type='search';query.value=search;query.placeholder=uiText('Search the general vocabulary');
     list.style.cssText='max-height:170px;overflow-y:auto;overflow-x:hidden';
     box.append(row(select('Search mode',[['precision','Exact search'],['category','Browse categories']],searchMode,v=>{searchMode=v;results();}),
       select('Content filter',[['hide','Hide R18'],['show','Show all'],['only','R18 only']],category,v=>{category=v;results();}),query),list);
@@ -1290,7 +1307,7 @@ app.registerExtension({name:'moss.structured.safe',
   function showJSON(parent){
     const raw=el('textarea'),error=el('small');raw.rows=6;raw.value=sw.value;raw.setAttribute('aria-label','Raw JSON');
     parent.append(raw,row(button('Apply JSON',()=>{
-      if(!isStateJson(raw.value)){error.textContent='Invalid structure: characters must be an array of objects with unique, non-empty IDs; panels and actors must be objects.';return;}
+      if(!isStateJson(raw.value)){error.textContent=uiText('Invalid structure: characters must be an array of objects with unique, non-empty IDs; panels and actors must be objects.');return;}
       push();rawOpen=false;commit(raw.value,true);
     }),error));
   }

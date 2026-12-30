@@ -36,7 +36,7 @@ def decode(s, what):
     try:
         return json.loads(s)
     except Exception as e:
-        raise ValueError(f"{what} JSON 无效: {e}") from e
+        raise ValueError(f"{what} JSON is invalid: {e}") from e
 
 
 def panel_groups(layout):
@@ -91,7 +91,7 @@ def resolved_fields_by_panel(state, group_count=None):
     chars = state.get("characters", []) or []
     pg = state.get("panels", {}) or {}
     if not isinstance(pg, dict):
-        raise ValueError("panels 必须是对象")
+        raise ValueError("Panels must be an object")
     n_panels = _panel_count(state, group_count)
     running_outfit = {str(c.get("id", "")): c.get("outfit", "") for c in chars}
     running_src = {aid: 0 for aid in running_outfit}
@@ -151,18 +151,18 @@ def compile_state(layout, state, selected):
     result = copy.deepcopy(layout)
     groups = panel_groups(result)
     if not groups:
-        raise ValueError("未发现分镜 object 项")
+        raise ValueError("No panel objects found in the layout")
     chars = state.get("characters", [])
     ids = [str(c.get("id", "")) for c in chars]
     if len(ids) != len(set(ids)) or "" in ids:
-        raise ValueError("角色 ID 必须非空且唯一")
+        raise ValueError("Character IDs must be non-empty and unique")
     pg = state.get("panels", {})
     if not isinstance(pg, dict):
-        raise ValueError("panels 必须是对象")
+        raise ValueError("Panels must be an object")
     slots=result.pop('_moss_slots',None) or list(range(1,len(groups)+1))
     ordered=sorted(slots)
     if len(set(slots))!=len(groups) or len(slots)!=len(groups):
-        raise ValueError('分格 ID 与布局不匹配')
+        raise ValueError('Panel IDs do not match the layout')
     timeline=dict(state,panels={str(i):pg.get(str(k),{}) for i,k in enumerate(ordered,1)})
     resolved = resolved_fields_by_panel(timeline, len(groups))
     # 整页共享的场景与画风只写一次。实测可省约 19% 提示词长度，后几格的背景与画风不漂移。
@@ -224,7 +224,7 @@ def compile_state(layout, state, selected):
         g["item"]["caption"] = ". ".join([g["item"].get("caption", "")] + extra + parts)
     selected = int(selected)
     if selected < 1 or selected > len(groups):
-        raise ValueError(f"分镜编号须为 1..{len(groups)}")
+        raise ValueError(f"Panel number must be in the range 1..{len(groups)}")
     g = groups[selected - 1]
     region = {
         "version": 1,
@@ -235,7 +235,7 @@ def compile_state(layout, state, selected):
         "text_styles": [_infer_text_style(t.get("caption", "")) for t in g["texts"]],
     }
     if region["bbox_coord_space"] != "abs_centralized" or region["bbox_format"] != "yxyx":
-        raise ValueError("目前仅支持 MOSS abs_centralized / yxyx")
+        raise ValueError("Only MOSS abs_centralized / yxyx coordinates are currently supported")
     # Dimensions inferred from the full-page background object when present.
     # With background:false there is no page object; nodes.build_prompt then writes
     # summary.page_w/page_h, so whole-page compile still works (single-panel rework
@@ -283,7 +283,7 @@ def apply_transfer_binding(state, vocab_transfer, binding, selected_panel):
     scope = binding.get("scope", "panel")
     value = str(vocab_transfer).strip()
     if field not in ("identity", "outfit", "action", "expression", "gaze", "scene", "style", "camera"):
-        raise ValueError("选词绑定目标字段无效")
+        raise ValueError("Invalid vocabulary-binding target field")
     if field in ("scene", "style"):
         target = state
     elif field == "camera":
@@ -293,7 +293,7 @@ def apply_transfer_binding(state, vocab_transfer, binding, selected_panel):
         actors = state.get("characters", [])
         actor = next((a for a in actors if a.get("id") == aid), None)
         if actor is None:
-            raise ValueError("选词绑定人物ID不存在，请重新绑定")
+            raise ValueError("The character ID in this vocabulary binding does not exist. Rebind it.")
         if field == "identity" or scope == "page":
             target = actor
         else:
@@ -334,17 +334,17 @@ class MOSSStructuredPrompt:
     CATEGORY = "MOSS-Image/manga"
 
     def run(self, layout_prompt, state_json, selected_panel, vocab_transfer="", transfer_binding_json="{}"):
-        state = decode(state_json, "人物")
-        binding = decode(transfer_binding_json, "选词绑定")
+        state = decode(state_json, "Character state")
+        binding = decode(transfer_binding_json, "Vocabulary binding")
         apply_transfer_binding(state, vocab_transfer, binding, selected_panel)
-        a, b, c = compile_state(decode(layout_prompt, "布局"), state, selected_panel)
+        a, b, c = compile_state(decode(layout_prompt, "Layout"), state, selected_panel)
         return json.dumps(a, ensure_ascii=False), b, json.dumps(c, ensure_ascii=False)
 
 
 def pixel_box(box, reg, W, H):
     pw, ph = float(reg["page_w"]), float(reg["page_h"])
     if pw <= 0 or ph <= 0:
-        raise ValueError("原页尺寸无效：layout_prompt 缺少整页背景信息（background:false 且无 summary 尺寸）时无法单格重画；请保留整页背景，或只做整页生成")
+        raise ValueError("Invalid original-page dimensions: layout_prompt has no page background or summary dimensions (background:false). Keep the page background enabled or generate the full page instead of redoing a single panel.")
     y0, x0, y1, x1 = box
     coords = (
         round((x0 + pw / 2) * W / pw),
@@ -358,7 +358,7 @@ def pixel_box(box, reg, W, H):
     b = max(0, min(H, b))
     d = max(0, min(H, d))
     if c <= a or d <= b:
-        raise ValueError("裁切区域为空/反向")
+        raise ValueError("Crop region is empty or reversed")
     return a, b, c, d
 
 
@@ -369,7 +369,7 @@ def pixel_points(points, reg, W, H):
     """
     pw, ph = float(reg["page_w"]), float(reg["page_h"])
     if pw <= 0 or ph <= 0:
-        raise ValueError("原页尺寸无效：layout_prompt 缺少整页背景信息（background:false 且无 summary 尺寸）时无法单格重画；请保留整页背景，或只做整页生成")
+        raise ValueError("Invalid original-page dimensions: layout_prompt has no page background or summary dimensions (background:false). Keep the page background enabled or generate the full page instead of redoing a single panel.")
     out = []
     for pt in points:
         x, y = float(pt[0]), float(pt[1])
@@ -394,7 +394,7 @@ def _tail_triangle(entry, reg, W, H):
     try:
         tri = pixel_points(pts, reg, W, H)
     except (TypeError, ValueError) as e:
-        raise ValueError(f"尾巴坐标无效: {e}") from e
+        raise ValueError(f"Invalid speech-bubble tail coordinates: {e}") from e
     (x1, y1), (x2, y2), (x3, y3) = tri
     area = abs((x2 - x1) * (y3 - y1) - (x3 - x1) * (y2 - y1)) / 2.0
     return tri if area >= 0.5 else None
@@ -502,8 +502,8 @@ class MOSSPanelCrop:
 
     def run(self, original, region_json, max_side=768, protect_text_boxes=True):
         if original.shape[0] != 1:
-            raise ValueError("请一次选择一张整页图")
-        reg = decode(region_json, "区域")
+            raise ValueError("Select exactly one full-page image")
+        reg = decode(region_json, "Region")
         H, W = original.shape[1:3]
         a, b, c, d = pixel_box(reg["bbox"], reg, W, H)
         crop = original[:, b:d, a:c, :]
@@ -524,7 +524,7 @@ class MOSSPanelCrop:
 class MOSSPanelCandidate:
     @classmethod
     def INPUT_TYPES(cls):
-        return {"required": {"original": ("IMAGE",), "candidate": ("IMAGE",), "region_json": ("STRING", {"forceInput": True}), "choice": (["原图（撤销/不替换）", "采用候选格"],), "protect_text_boxes": ("BOOLEAN", {"default": True})}}
+        return {"required": {"original": ("IMAGE",), "candidate": ("IMAGE",), "region_json": ("STRING", {"forceInput": True}), "choice": (["Original (undo / keep unchanged)", "Use candidate panel"],), "protect_text_boxes": ("BOOLEAN", {"default": True})}}
 
     RETURN_TYPES = ("IMAGE", "IMAGE")
     RETURN_NAMES = ("chosen_page", "comparison_original_candidate")
@@ -533,12 +533,12 @@ class MOSSPanelCandidate:
 
     def run(self, original, candidate, region_json, choice, protect_text_boxes=True):
         if original.shape[0] != 1 or candidate.shape[0] != 1:
-            raise ValueError("整页和候选都必须是单张图")
-        reg = decode(region_json, "区域")
+            raise ValueError("The original page and candidate must each be a single image")
+        reg = decode(region_json, "Region")
         H, W = original.shape[1:3]
         a, b, c, d = pixel_box(reg["bbox"], reg, W, H)
         if original.shape[-1] != candidate.shape[-1]:
-            raise ValueError("图像通道不一致")
+            raise ValueError("Image channel counts do not match")
         patch = F.interpolate(candidate.movedim(-1, 1), size=(d - b, c - a), mode="bicubic", align_corners=False).clamp(0.0, 1.0).movedim(1, -1)
         proposed = original.clone()
         proposed[:, b:d, a:c, :] = patch.to(device=original.device, dtype=original.dtype)
@@ -547,13 +547,13 @@ class MOSSPanelCandidate:
         dst=proposed[:,b:d,a:c]
         dst.copy_(torch.where(alpha==0,src,torch.lerp(src,dst,alpha)))
         comparison = torch.cat((original, proposed), dim=2)
-        chosen = proposed if choice == "采用候选格" else original.clone()
+        chosen = proposed if choice in ("Use candidate panel", "采用候选格") else original.clone()
         return chosen, comparison
 
 
 NODE_CLASS_MAPPINGS = {c.__name__: c for c in (MOSSStructuredPrompt, MOSSPanelCrop, MOSSPanelCandidate)}
 NODE_DISPLAY_NAME_MAPPINGS = {
-    "MOSSStructuredPrompt": "MOSS 人物绑定与词库",
-    "MOSSPanelCrop": "MOSS 选格裁切参考",
-    "MOSSPanelCandidate": "MOSS 候选对比与确认（可撤销）",
+    "MOSSStructuredPrompt": "MOSS Character State & Vocabulary",
+    "MOSSPanelCrop": "MOSS Selected-Panel Crop Reference",
+    "MOSSPanelCandidate": "MOSS Candidate Comparison & Confirmation (Undoable)",
 }

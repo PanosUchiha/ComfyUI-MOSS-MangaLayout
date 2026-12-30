@@ -1283,7 +1283,7 @@ function setup(node, opts = {}) {
     // The form is excluded (it is flex:1) and counted at a fixed reservation instead,
     // otherwise its growth would feed back and shrink the preview every tick.
     const FORM_RESERVE = 160;
-    const fixedH = (bar.offsetHeight || 0) + (pageBox.offsetHeight || 0) + (scriptPane.offsetHeight || 0);
+    const fixedH = (bar.offsetHeight || 0) + (advancedBar.offsetHeight || 0) + (pageBox.offsetHeight || 0) + (scriptPane.offsetHeight || 0);
     const gaps = 4 * Math.max(0, root.children.length - 1);
     const availH = Math.max(200, (root.clientHeight || MIN_H) - fixedH - FORM_RESERVE - gaps);
     const hardMaxH = Math.min(zh ? 640 : 520, availH);
@@ -1889,6 +1889,9 @@ function setup(node, opts = {}) {
     ensureSize();
     fit();
     draw();
+    try {
+      node.setSize([Math.max(node.size?.[0] || 0, MIN_W), Math.max(node.computeSize?.()[1] || 0, MIN_H)]);
+    } catch (_) {}
     app.graph?.setDirtyCanvas(true, true);
   };
   bScript.onclick = () => {

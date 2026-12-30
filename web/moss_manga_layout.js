@@ -1981,6 +1981,27 @@ app.registerExtension({
     nodeType.prototype.onConfigure = function (info) {
       try { migrateWidgetOrder(this); } catch (e) { console.warn("[MOSS layout] migrate", e); }
       const r = onConfigureLayout?.apply(this, arguments);
+      // Older workflows stored Chinese preset values. Convert the UI value to its
+      // English label; the Python backend still accepts the legacy values as aliases.
+      try {
+        const presetWidget = this.widgets?.find(w => w.name === "layout_preset");
+        const presetAliases = {
+          "5格_开门祈祷": "5-panel opening prayer",
+          "4格_均分": "4-panel grid",
+          "5格_礼拜堂默认": "5-panel chapel default",
+          "开门五格": "5-panel opening prayer",
+          "四格均分": "4-panel grid",
+          "五格_开门祈祷": "5-panel opening prayer",
+          "四格_均分": "4-panel grid",
+          "五格_礼拜堂默认": "5-panel chapel default",
+          "自定义": "Custom",
+        };
+        const englishPreset = presetAliases[presetWidget?.value];
+        if (presetWidget && englishPreset) {
+          presetWidget.value = englishPreset;
+          presetWidget.callback?.(englishPreset);
+        }
+      } catch (e) { console.warn("[MOSS layout] preset label migration", e); }
       try { clearLegacyLayoutCaption(this); } catch (_) {}
       return r;
     };

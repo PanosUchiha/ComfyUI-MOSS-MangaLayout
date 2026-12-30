@@ -17,7 +17,7 @@
     },
     "class_type": "CLIPLoader",
     "_meta": {
-      "title": "② 文本编码器（qwen3.5）"
+      "title": "② Text Encoder (qwen3.5)"
     }
   },
   "3": {
@@ -55,7 +55,7 @@
     },
     "class_type": "MOSSStructuredPrompt",
     "_meta": {
-      "title": "⑤ 人物状态编译"
+      "title": "⑤ Character State Compilation"
     }
   },
   "4": {
@@ -71,7 +71,7 @@
     },
     "class_type": "CLIPTextEncode",
     "_meta": {
-      "title": "⑥ 正向编码"
+      "title": "⑥ Positive Conditioning"
     }
   },
   "5": {
@@ -84,7 +84,7 @@
     },
     "class_type": "CLIPTextEncode",
     "_meta": {
-      "title": "⑦ 负向编码"
+      "title": "⑦ Negative Conditioning"
     }
   },
   "15": {
@@ -100,7 +100,7 @@
     },
     "class_type": "SkipLayerGuidanceDiTSimple",
     "_meta": {
-      "title": "⑧ 跳层引导（单层 22）"
+      "title": "⑧ Layer Skip Guidance (single layer 22)"
     }
   },
   "6": {
@@ -117,7 +117,7 @@
     },
     "class_type": "EmptyFlux2LatentImage",
     "_meta": {
-      "title": "⑨ 空 Latent"
+      "title": "⑨ Empty Latent"
     }
   },
   "7": {

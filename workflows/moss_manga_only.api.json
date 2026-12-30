@@ -17,7 +17,7 @@
     },
     "class_type": "CLIPLoader",
     "_meta": {
-      "title": "② 文本编码器（qwen3.5）"
+      "title": "② Text Encoder (qwen3.5)"
     }
   },
   "3": {
@@ -56,7 +56,7 @@
     },
     "class_type": "CLIPTextEncode",
     "_meta": {
-      "title": "⑤ 正向（直接来自 ④）"
+      "title": "⑤ Positive Conditioning (direct from ④)"
     }
   },
   "5": {
@@ -69,7 +69,7 @@
     },
     "class_type": "CLIPTextEncode",
     "_meta": {
-      "title": "⑥ 负向"
+      "title": "⑥ Negative Conditioning"
     }
   },
   "15": {
@@ -102,7 +102,7 @@
     },
     "class_type": "EmptyFlux2LatentImage",
     "_meta": {
-      "title": "⑧ 空 Latent"
+      "title": "⑧ Empty Latent"
     }
   },
   "7": {

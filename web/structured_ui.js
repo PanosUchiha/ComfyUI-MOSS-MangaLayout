@@ -992,8 +992,8 @@ app.registerExtension({name:'moss.structured.safe',
   if(previewBusy)return;
   previewBusy=true;
   try{
-  const ui=window.MOSS_PREVIEW_UI,title='Final prompt / checks';
-  const fail=(msg)=>{if(ui)ui.open({title,tabs:[],warnings:[],error:msg});else alert(msg);};
+  const ui=window.MOSS_PREVIEW_UI,title=uiText('Final prompt / checks');
+  const fail=(msg)=>{if(ui)ui.open({title,language:uiLanguage,tabs:[],warnings:[],error:msg});else alert(msg);};
   const origin=findLayoutSource();
   if(!origin){fail('Could not find the upstream layout editor (layout_prompt is not connected or does not come from a layout-editor node).');return;}
   if(origin.type==='MOSSMangaChineseScript'||origin.comfyClass==='MOSSMangaChineseScript'){fail('The upstream node is the legacy script node, which is not supported by the final-prompt preview. Use the layout-editor workflow instead.');return;}
@@ -1022,7 +1022,7 @@ app.registerExtension({name:'moss.structured.safe',
     ...(data.panel_prompt?[{label:'Single-panel redo prompt',text:data.panel_prompt}]:[]),
     ...(data.layout_prompt?[{label:'Layout prompt',text:data.layout_prompt}]:[])
    ]:[];
-   ui.open({title,tabs,stats:data.stats||null,warnings:data.warnings||[],error:data.success?null:(data.error||'Preview failed')});
+   ui.open({title,language:uiLanguage,tabs,stats:data.stats||null,warnings:data.warnings||[],error:data.success?null:(data.error||'Preview failed')});
   }catch(e){
    fail('Could not connect to the preview endpoint: '+e.message+' (the backend may need to be restarted to load the new routes)');
   }
@@ -1285,7 +1285,22 @@ app.registerExtension({name:'moss.structured.safe',
     });
     more.setAttribute('aria-expanded',String(toolsOpen));
     const help=el('small',caption);help.hidden=true;
-    root.append(row(el('strong','Character state'),undoButton,redoButton,more,button('?',()=>{help.hidden=!help.hidden;},caption)),help);
+    const languagePick=el('select');
+    languagePick.title='Interface language';
+    languagePick.setAttribute('aria-label','Interface language');
+    languagePick.append(el('option','English'),el('option','中文'));
+    languagePick.options[0].value='en';languagePick.options[1].value='zh';
+    languagePick.value=uiLanguage;
+    languagePick.onchange=()=>{
+      const next=languagePick.value==='zh'?'zh':'en';
+      if(next===uiLanguage)return;
+      uiLanguage=next;
+      node.properties.moss_ui_language=next;
+      try{window.localStorage.setItem(UI_LANGUAGE_KEY,next);}catch(_){}
+      try{window.dispatchEvent(new CustomEvent(UI_LANGUAGE_EVENT,{detail:{language:next,source:node}}));}catch(_){}
+      render();
+    };
+    root.append(row(el('strong','Character state'),languagePick,undoButton,redoButton,more,button('?',()=>{help.hidden=!help.hidden;},caption)),help);
     if(!isStateJson(sw.value)){
       root.append(el('div','Invalid character data: ensure characters contains objects with unique, non-empty IDs and panels has a valid structure. Repair the raw JSON.'));showJSON(root);return;
     }
@@ -1351,7 +1366,7 @@ app.registerExtension({name:'moss.structured.safe',
   const dw=node.addDOMWidget('moss_roles','MOSS_STRUCTURED',root,{serialize:false,hideOnZoom:false});
   dw.computeLayoutSize=()=>({minWidth:340,minHeight:490});
   node.setSize([Math.max(node.size?.[0]||0,450),Math.max(node.size?.[1]||0,645)]);
- const oldStateCallback=sw.callback;sw.callback=function(){const r=oldStateCallback?.apply(this,arguments);if(!suppressRender)render();return r;};const oldPanelCallback=pw.callback;pw.callback=function(){const r=oldPanelCallback?.apply(this,arguments);render();return r;};const oldConfigure=node.onConfigure;node.onConfigure=function(){const r=oldConfigure?.apply(this,arguments);queueMicrotask(render);return r;};
+ const oldStateCallback=sw.callback;sw.callback=function(){const r=oldStateCallback?.apply(this,arguments);if(!suppressRender)render();return r;};const oldPanelCallback=pw.callback;pw.callback=function(){const r=oldPanelCallback?.apply(this,arguments);render();return r;};const oldConfigure=node.onConfigure;node.onConfigure=function(){const r=oldConfigure?.apply(this,arguments);queueMicrotask(()=>{const requested=(node.properties?.moss_ui_language==='zh'||node.properties?.moss_ui_language==='en')?node.properties.moss_ui_language:(()=>{try{return window.localStorage.getItem(UI_LANGUAGE_KEY)==='zh'?'zh':'en';}catch(_){return 'en';}})();if(requested!==uiLanguage)uiLanguage=requested;render();});return r;};
  const onPanelEvt = (e) => {
     if(e?.detail?.origin && String(findLayoutSource()?.id)!==String(e.detail.origin.id))return;
     const previous = Number(pw.value);
@@ -1359,9 +1374,20 @@ app.registerExtension({name:'moss.structured.safe',
   };
   const bus = (typeof window !== 'undefined' ? window : globalThis);
   bus.addEventListener(PANEL_SELECTED_EVENT, onPanelEvt);
+  const onLanguageChange = (event) => {
+    if(event?.detail?.source===node)return;
+    const next=event?.detail?.language==='zh'?'zh':'en';
+    if(next===uiLanguage)return;
+    uiLanguage=next;
+    node.properties=node.properties||{};
+    node.properties.moss_ui_language=next;
+    render();
+  };
+  bus.addEventListener(UI_LANGUAGE_EVENT,onLanguageChange);
   const oldRemoved = node.onRemoved;
   node.onRemoved = function () {
     bus.removeEventListener(PANEL_SELECTED_EVENT, onPanelEvt);
+    bus.removeEventListener(UI_LANGUAGE_EVENT,onLanguageChange);
     clearTimeout(queryTimer); querySerial++;
     return oldRemoved?.apply(this, arguments);
   };

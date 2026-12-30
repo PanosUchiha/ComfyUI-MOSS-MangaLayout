@@ -1065,7 +1065,7 @@ app.registerExtension({name:'moss.structured.safe',
       };
       const {head}=field(tail,label,state.panels[id]?.[key]??'',write,'Leave blank to inherit page-wide settings',opts);
       const status=el('small');
-      const clear=button('清除',()=>change(()=>{write('');render();}),'Clear this panel override');
+      const clear=button('Clear',()=>change(()=>{write('');render();}),'Clear this panel override');
       clear.className='mr-reset';clear.hidden=!has;
       status.textContent=has?'Panel override':'Inherited from page';
       head.append(status,clear);
@@ -1075,12 +1075,12 @@ app.registerExtension({name:'moss.structured.safe',
     const styleBtn=button(styleOpen||styleHas?'Hide style':'Panel style…',()=>{styleOpen=!styleOpen;render();},'Panel-specific style is rarely needed; expand only when necessary.');
     styleBtn.className='mr-chartoggle';styleBtn.setAttribute('aria-expanded',String(styleOpen||styleHas));
     tail.append(styleBtn);
-    if(styleOpen||styleHas)overrideField('style','本格画风',{suggest:{scope:'style',loadGroups:()=>loadSubgroups('style')}});
+    if(styleOpen||styleHas)overrideField('style','Panel style',{suggest:{scope:'style',loadGroups:()=>loadSubgroups('style')}});
     if(!enabled.checked){ content.append(tail); return; }
     for(const [key,label] of activities){
-      const reset=button('恢复默认',()=>change(()=>{
+      const reset=button('Restore default',()=>change(()=>{
         delete edit()[key]; pruneEmptyPanelActor(state,id,actor.id);
-      }),'恢复默认'+label);
+      },'Restore default '+label);
       reset.className='mr-reset';
       const status=el('small');
       const sync=()=>{
@@ -1245,7 +1245,7 @@ app.registerExtension({name:'moss.structured.safe',
     const panelPick=select('Current panel',positions,position,v=>{applyLayoutPanelSelection(pw,v);app.graph?.setDirtyCanvas(true,true);});
     const pick=select('Character',state.characters.map(a=>[a.id,actorLabel(a)]),actorId,v=>{actorId=v;render();});
     pick.style.flex='1 1 108px';pick.title=actor?.identity||'';
-    const focusProfile=()=>{root.scrollTop=0;root.querySelector('[aria-label="身份 / 外观"]')?.focus({preventScroll:true});};
+    const focusProfile=()=>{root.scrollTop=0;root.querySelector('[aria-label="Identity / appearance"]')?.focus({preventScroll:true});};
     const pencil=button('✎',()=>{profileOpen=!profileOpen;render();if(profileOpen)focusProfile();},'Edit character profile');
     pencil.disabled=!actor;pencil.setAttribute('aria-expanded',String(profileOpen));
     const add=button('+ Add character',()=>{

@@ -405,12 +405,9 @@ function looksLikeSentence(text) {
   return (s.match(/\s+/g) || []).length >= 3;
 }
 
-/** 角色按钮文案：中文名在前、原始 tag 在后；词库没给中文名时只显示 tag。
- *  写入的永远是 tag 本身——括号在提示词里会被当成权重语法。 */
+/** Character buttons show the canonical tag; only the raw tag is inserted. */
 function characterLabel(t) {
-  const zh = String((t && (t.translation || t.cn)) || '').trim();
-  const tag = String((t && t.tag) || '');
-  return tag;
+  return String((t && t.tag) || '');
 }
 
 /** Client-side paging, used for keyword search (the plugin's totals count rows
@@ -1194,7 +1191,7 @@ app.registerExtension({name:'moss.structured.safe',
         const data=await r.json();if(serial!==querySerial)return;
         if(data.success!==true||!Array.isArray(data.tags))throw Error('Invalid vocabulary response');
         list.textContent=data.matched===false?data.message||'Unrecognized category':`${data.tags.length} tags returned`;
-        for(const v of data.tags)list.append(button((v.cn||v.translation||'')+' · '+v.tag,()=>apply(v.tag),[v.src,v.status,v.semantic_group].join(' · ')));
+        for(const v of data.tags)list.append(button(v.tag,()=>apply(v.tag),[v.src,v.status,v.semantic_group].filter(Boolean).join(' · ')));
       } catch(e){if(serial===querySerial)list.textContent='Vocabulary unavailable: '+e.message;}
     }
     results();

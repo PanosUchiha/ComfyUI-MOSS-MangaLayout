@@ -150,7 +150,7 @@
         "",
         "{\"schema_version\": 1, \"version\": 1, \"page_w\": 896, \"page_h\": 1280, \"background\": true, \"gutter\": 16, \"grid\": 8, \"snap\": true, \"panels\": [{\"x\": 16, \"y\": 16, \"w\": 424, \"h\": 616, \"caption\": \"Wide shot from the library doorway: tall bookshelves and warm afternoon light.\", \"characters\": \"\", \"texts\": [{\"text\": \"放学后的图书馆\", \"kind\": \"narration\", \"style\": \"rect\", \"speaker\": \"\", \"caption\": \"\", \"x\": 24, \"y\": 24, \"w\": 210, \"h\": 60}]}, {\"x\": 456, \"y\": 16, \"w\": 424, \"h\": 616, \"caption\": \"Close-up on the bookshelf at chest height.\", \"characters\": \"\", \"texts\": []}, {\"x\": 16, \"y\": 648, \"w\": 424, \"h\": 616, \"caption\": \"Over-the-shoulder shot from behind her, reading desk and window in front.\", \"characters\": \"\", \"texts\": [{\"text\": \"就是这本吧\", \"kind\": \"speech\", \"style\": \"oval\", \"speaker\": \"\", \"caption\": \"\", \"x\": 46, \"y\": 1118, \"w\": 220, \"h\": 80}]}, {\"x\": 456, \"y\": 648, \"w\": 424, \"h\": 616, \"caption\": \"Extreme close-up, shallow depth of field, bookshelf bokeh behind.\", \"characters\": \"\", \"texts\": [{\"text\": \"真好看……\", \"kind\": \"thought\", \"style\": \"cloud\", \"speaker\": \"\", \"caption\": \"\", \"x\": 636, \"y\": 688, \"w\": 210, \"h\": 96}]}]}"
       ],
-      "title": "② 画分镜 / 编辑多气泡"
+      "title": "② Manga Layout Editor / Multiple Bubbles"
     },
     {
       "id": 11,
@@ -243,7 +243,7 @@
         "",
         "{}"
       ],
-      "title": "③ 人物状态（把 selected_panel 改成要重画的格）",
+      "title": "③ Character State (set selected_panel to the panel to redo)",
       "widgets_values_named": {
         "state_json": "{\"schema_version\": 1, \"version\": 1, \"scene\": \"quiet library interior, tall wooden bookshelves, warm afternoon light\", \"style\": \"clean anime manga, consistent character design, identical background in every panel, crisp black panel borders, clean white gutters\", \"characters\": [{\"id\": \"actor1\", \"identity\": \"original adult woman, short wavy dark brown hair, brown eyes\", \"outfit\": \"opaque white long-sleeve blouse, navy full-length trousers, brown ankle boots\", \"action\": \"\", \"expression\": \"calm\", \"gaze\": \"looking forward\"}], \"panels\": {\"1\": {\"actors\": {\"actor1\": {\"action\": \"standing at the entrance holding her bag\", \"expression\": \"calm\", \"gaze\": \"looking ahead\"}}}, \"2\": {\"actors\": {\"actor1\": {\"action\": \"pulling one book out of the shelf\", \"expression\": \"focused\", \"gaze\": \"looking at the book\"}}}, \"3\": {\"actors\": {\"actor1\": {\"action\": \"sitting down at the reading desk, opening the book\", \"expression\": \"gentle smile\", \"gaze\": \"looking down\"}}}, \"4\": {\"actors\": {\"actor1\": {\"action\": \"looking at the page and smiling\", \"expression\": \"happy smile\", \"gaze\": \"looking down\"}}}}}",
         "selected_panel": 3,
@@ -509,7 +509,7 @@
         "moss_manga_redo_reference.jpg",
         "image"
       ],
-      "title": "④ 选择原整页（先复制 workflows/moss_manga_redo_reference.jpg 到 ComfyUI/input；布局须一致）"
+      "title": "④ Select Original Page (copy workflows/moss_manga_redo_reference.jpg to ComfyUI/input; match the layout)"
     },
     {
       "id": 21,
@@ -552,7 +552,7 @@
       "widgets_values": [
         768
       ],
-      "title": "⑤ 按所选格 bbox 裁切"
+      "title": "⑤ Crop Selected Panel by Bounding Box"
     },
     {
       "id": 22,
@@ -648,7 +648,7 @@
         "原图（撤销/不替换）",
         true
       ],
-      "title": "⑥ 候选确认：默认原图；确认后切「采用候选格」再跑，切回即撤销"
+      "title": "⑥ Candidate Confirmation: defaults to original; select “Use candidate panel” to apply or switch back to undo"
     },
     {
       "id": 31,
@@ -678,7 +678,7 @@
       "widgets_values": [
         "moss_redo_candidate"
       ],
-      "title": "候选单格（不覆盖原图）"
+      "title": "Candidate Panel (original unchanged)"
     },
     {
       "id": 32,
@@ -708,7 +708,7 @@
       "widgets_values": [
         "moss_redo_compare"
       ],
-      "title": "左右对比：原页 / 候选拼贴"
+      "title": "Side-by-Side Comparison: Original Page / Candidate Composite"
     },
     {
       "id": 33,
@@ -738,7 +738,7 @@
       "widgets_values": [
         "moss_redo_page"
       ],
-      "title": "所选整页（默认原页）"
+      "title": "Selected Page (original by default)"
     },
     {
       "id": 99,
@@ -937,7 +937,7 @@
   ],
   "groups": [
     {
-      "title": "① 选词（用户原Anima界面）",
+      "title": "① Vocabulary Search (Anima interface)",
       "bounding": [
         -1550,
         -75,
@@ -949,7 +949,7 @@
       "flags": {}
     },
     {
-      "title": "②③ 分镜 / 人物 / 精确绑定",
+      "title": "②③ Layout / Character State / Precise Bindings",
       "bounding": [
         -1060,
         -75,

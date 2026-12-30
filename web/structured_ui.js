@@ -645,7 +645,7 @@ app.registerExtension({name:'moss.structured.safe',
     if (text.startsWith('Vocabulary unavailable: ')) return '词库不可用：' + uiText(text.slice('Vocabulary unavailable: '.length));
     if (text.startsWith('Failed to import character cards: ')) return '导入人物卡失败：' + text.slice('Failed to import character cards: '.length);
     if (text.startsWith('Show only: ')) return '仅显示：' + uiText(text.slice('Show only: '.length));
-    let m = text.match(/^(\d+) characters found$/);
+    m = text.match(/^(\d+) characters found$/);
     if (m) return `找到 ${m[1]} 个角色`;
     m = text.match(/^(\d+) tags returned$/);
     if (m) return `返回 ${m[1]} 个标签`;

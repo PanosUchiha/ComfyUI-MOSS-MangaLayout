@@ -40,7 +40,7 @@
     },
     "class_type": "MOSSMangaLayoutEditor",
     "_meta": {
-      "title": "④ 分镜编辑器"
+      "title": "④ Manga Layout Editor"
     }
   },
   "4": {
@@ -85,7 +85,7 @@
     },
     "class_type": "SkipLayerGuidanceDiTSimple",
     "_meta": {
-      "title": "⑦ 跳层引导（单层 22）"
+      "title": "⑦ Layer Skip Guidance (single layer 22)"
     }
   },
   "6": {
@@ -132,7 +132,7 @@
     },
     "class_type": "KSampler",
     "_meta": {
-      "title": "⑨ 采样（25 步 / CFG 2.5）"
+      "title": "⑨ Sampling (25 steps / CFG 2.5)"
     }
   },
   "8": {
@@ -148,7 +148,7 @@
     },
     "class_type": "VAEDecode",
     "_meta": {
-      "title": "⑩ VAE 解码"
+      "title": "⑩ VAE Decode"
     }
   },
   "9": {
@@ -161,7 +161,7 @@
     },
     "class_type": "SaveImage",
     "_meta": {
-      "title": "⑪ 保存整页"
+      "title": "⑪ Save full page"
     }
   }
 }

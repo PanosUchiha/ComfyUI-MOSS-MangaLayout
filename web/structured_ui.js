@@ -608,11 +608,11 @@ app.registerExtension({name:'moss.structured.safe',
     const text = String(value ?? '');
     if (uiLanguage !== 'zh') return text;
     if (UI_ZH[text] != null) return UI_ZH[text];
-    let m = text.match(/^Panel (\\d+) · (.+)$/);
+    let m = text.match(/^Panel (\d+) · (.+)$/);
     if (m) return `第 ${m[1]} 格 · ${m[2]}`;
-    m = text.match(/^Panel (\\d+)$/);
+    m = text.match(/^Panel (\d+)$/);
     if (m) return `第 ${m[1]} 格`;
-    m = text.match(/^Inherited from panel (\\d+)$/);
+    m = text.match(/^Inherited from panel (\d+)$/);
     if (m) return `沿用第 ${m[1]} 格`;
     if (text.startsWith('Vocabulary unavailable: ')) return '词库不可用：' + text.slice('Vocabulary unavailable: '.length);
     if (text.startsWith('Failed to import character cards: ')) return '导入人物卡失败：' + text.slice('Failed to import character cards: '.length);
@@ -1092,7 +1092,7 @@ app.registerExtension({name:'moss.structured.safe',
     const content=el('section'), enabled=el('input'), present=el('label');
     enabled.type='checkbox'; enabled.checked=record()?.enabled!==false;
     enabled.onchange=()=>change(()=>{edit().enabled=enabled.checked;});
-    present.append(enabled,'Appears in this panel');
+    present.append(enabled,uiText('Appears in this panel'));
     content.append(row(el('strong',`Panel ${position} · ${actor.id}`),present));
     root.append(content);
     // 本格镜头是分格级字段（与角色是否出场无关），所以放在出场开关之前。
@@ -1176,7 +1176,7 @@ app.registerExtension({name:'moss.structured.safe',
         change(()=>setPanelOutfitMode(edit(),value,prior));
         if(value==='override')root.querySelector('[aria-label="Panel outfit"]')?.focus();
       };
-      label.append(radio,title);modes.append(label);
+      label.append(radio,uiText(title));modes.append(label);
     }
     const badges=row(), details=el('details'), full=el('div');
     badges.classList.add('mr-history');

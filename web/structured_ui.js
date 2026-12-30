@@ -1,6 +1,8 @@
 import { app } from '../../scripts/app.js';
 const BUILD='v1.5.0';
 const PANEL_SELECTED_EVENT = 'moss-manga-panel-selected';
+const UI_LANGUAGE_KEY = 'moss_manga_ui_language';
+const UI_LANGUAGE_EVENT = 'moss-manga-ui-language-change';
 
 /** ComfyUI 0.44 (frontend 1.57.x) migrateWidgetsValues drops the first saved
  *  widget value when widgets_values.length equals the forceInput-expanded
@@ -562,6 +564,61 @@ app.registerExtension({name:'moss.structured.safe',
  const sw=node.widgets.find(w=>w.name==='state_json'),pw=node.widgets.find(w=>w.name==='selected_panel'),tw=node.widgets.find(w=>w.name==='vocab_transfer'),bw=node.widgets.find(w=>w.name==='transfer_binding_json');
   const root = document.createElement('div');
   root.className = 'moss-roles';
+  node.properties = node.properties || {};
+  let uiLanguage = (node.properties.moss_ui_language === 'zh' || node.properties.moss_ui_language === 'en')
+    ? node.properties.moss_ui_language
+    : (() => { try { return window.localStorage.getItem(UI_LANGUAGE_KEY) === 'zh' ? 'zh' : 'en'; } catch (_) { return 'en'; } })();
+  const UI_ZH = {
+    'Character state':'人物绑定','Undo':'撤销','Redo':'重做','More ▾':'更多 ▾','Hide ▴':'收起 ▴',
+    'Done':'完成','Character':'角色','Current panel':'当前格','Select a panel':'请选择分格',
+    'Edit character profile':'编辑角色资料','Character profile · page-wide':'人物资料（整页）',
+    'Identity / appearance':'身份 / 外观','Default outfit':'默认服装','Used until changed':'未换装时使用',
+    'Character’s defining features':'角色外观特征','Default action':'默认动作','Default expression':'默认表情','Default gaze':'默认视线',
+    'Legacy defaults (page-wide action / expression / gaze)':'兼容旧版默认值（整页动作 / 表情 / 视线）',
+    'Page-wide scene · background':'整页场景 · 背景','Scene / background':'场景 / 背景','Page-wide style':'整页画风',
+    'Appears in this panel':'本格出场','Panel':'分格','Action':'动作','Expression':'表情','Gaze':'视线',
+    'Scene':'场景','Clothing':'服装','Outfit':'服装','Inherit':'沿用','View clothing details':'查看服装详情',
+    'View details':'查看详情','Panel override':'本格覆盖','Inherited from page':'沿用整页','Character default':'角色默认',
+    'Default':'默认','Cleared':'已置空','Reset to default':'恢复默认','Add character':'+ 新角色',
+    'Check / final prompt':'检查 / 最终提示词','Import character cards':'导入人物卡','Export character cards':'导出人物卡',
+    'Raw JSON':'原始 JSON','Hide raw JSON':'收起原始 JSON','Apply JSON':'应用 JSON',
+    'Hide vocabulary and bindings':'收起词库与绑定','Vocabulary and Anima link binding':'词库与 Anima 连线绑定',
+    'Search characters':'搜索角色','Search anime characters (category 4; search only)':'搜索动漫角色（分类 4；仅搜索）',
+    'Character name or tag (English or Chinese): Hatsune Miku / sakurako':'角色名称或标签（英文或中文）：Hatsune Miku / sakurako',
+    'Enter at least 2 characters':'至少输入 2 个字符','Searching…':'正在搜索…','No matching characters':'没有找到匹配角色',
+    'Previous':'上一页','‹ Previous':'‹ 上一页','Next ›':'下一页 ›','Next page':'下一页',
+    'Copy current prompt':'复制当前提示词','Copy diagnostics':'复制诊断信息',
+    'Copy statistics and warnings (not the full prompt) for troubleshooting.':'复制统计信息和警告（不含完整提示词）以便排查问题。',
+    'This is a read-only prompt preview. Return to the node to make changes.':'这是只读提示词预览。返回节点进行修改。',
+    'Final prompt / checks':'最终提示词 / 检查','Final prompt':'最终提示词','Single-panel redo prompt':'单格重绘提示词',
+    'e.g. quiet sunlit residential street with trees, afternoon':'例如：安静的住宅街道、树木与午后阳光',
+    'e.g. clean anime manga, natural adult anatomy, thin panel borders':'例如：干净的动漫漫画风格、自然成年人体比例、细面板边框',
+    'Page-wide scene, background, and style':'整页场景、背景与画风',
+    'Select a panel in the upstream layout editor to sync the current panel. Use ✎ to edit page-wide character details. Action, expression, and gaze apply only to the current panel. Outfits carry forward in panel creation order; leave an outfit override blank to clear its description.':'在上游分镜编辑器中选择分格以同步当前格。使用 ✎ 编辑整页角色资料。动作、表情和视线仅作用于当前格。服装按分格创建顺序沿用；将本格服装覆盖留空可清除其描述。',
+    'Enter an English tag':'输入英文标签','Not specified (empty)':'未指定（空）','Custom input…':'自定义输入…',
+    'Invalid structure: characters must be an array of objects with unique, non-empty IDs; panels and actors must be objects.':'结构无效：characters 必须是 id 非空且唯一的对象数组；panels 和 actors 必须是对象。',
+    'Invalid character data: ensure characters contains objects with unique, non-empty IDs and panels has a valid structure. Repair the raw JSON.':'人物数据无效：请确认 characters 包含 id 非空且唯一的对象，且 panels 结构有效。请修复原始 JSON。',
+    'Vocabulary unavailable':'词库不可用','Vocabulary unavailable:':'词库不可用：',
+    'Failed to import character cards:':'导入人物卡失败：',
+    'Could not find the upstream layout editor (layout_prompt is not connected or does not come from a layout-editor node).':'找不到上游分镜编辑器（layout_prompt 未连接，或来源不是分镜编辑器节点）。',
+    'The upstream node is the legacy script node, which is not supported by the final-prompt preview. Use the layout-editor workflow instead.':'上游节点是旧版脚本节点，最终提示词预览不支持它。请改用分镜编辑器工作流。',
+    'The upstream layout editor has no layout_json data.':'上游分镜编辑器没有 layout_json 数据。'
+  };
+  const uiText = (value) => {
+    const text = String(value ?? '');
+    if (uiLanguage !== 'zh') return text;
+    if (UI_ZH[text] != null) return UI_ZH[text];
+    let m = text.match(/^Panel (\\d+) · (.+)$/);
+    if (m) return `第 ${m[1]} 格 · ${m[2]}`;
+    m = text.match(/^Panel (\\d+)$/);
+    if (m) return `第 ${m[1]} 格`;
+    m = text.match(/^Inherited from panel (\\d+)$/);
+    if (m) return `沿用第 ${m[1]} 格`;
+    if (text.startsWith('Vocabulary unavailable: ')) return '词库不可用：' + text.slice('Vocabulary unavailable: '.length);
+    if (text.startsWith('Failed to import character cards: ')) return '导入人物卡失败：' + text.slice('Failed to import character cards: '.length);
+    if (text.startsWith('Panel ')) return text.replace(/^Panel /, '分格 ');
+    return text;
+  };
   const radioName = 'moss-outfit-' + (++radioGroup);
   let state, actorId = '', history = [], future = [], previewBusy = false, suppressRender = false;
   let profileOpen = false, sceneOpen = false, styleOpen = false, toolsOpen = false, vocabOpen = false, historyOpen = false, rawOpen = false;
@@ -578,25 +635,25 @@ app.registerExtension({name:'moss.structured.safe',
   function undo(from, to) { if(from.length){ to.push(sw.value); commit(from.pop(), true); } }
   function el(tag, text, cls) {
     const e = document.createElement(tag);
-    if (text != null) e.textContent = text;
+    if (text != null) e.textContent = uiText(text);
     if (cls) e.className = cls;
     return e;
   }
   function button(text, fn, title = text) {
-    const b = el('button',text); b.type = 'button'; b.title = title;
-    b.setAttribute('aria-label',title); b.onclick = e => { e.preventDefault(); fn(); };
+    const b = el('button',text); b.type = 'button'; b.title = uiText(title);
+    b.setAttribute('aria-label',uiText(title)); b.onclick = e => { e.preventDefault(); fn(); };
     return b;
   }
-  function row(...children) { const r = el('div',null,'mr-row'); r.append(...children); return r; }
+  function row(...children) { const r = el('div',null,'mr-row'); r.append(...children.map(c => typeof c === 'string' ? uiText(c) : c)); return r; }
   function select(label, entries, value, fn) {
-    const s = el('select'); s.setAttribute('aria-label',label);
+    const s = el('select'); s.setAttribute('aria-label',uiText(label));
     for(const [v,t] of entries){ const opt = el('option',t); opt.value = v; s.append(opt); }
     s.value = value; s.onchange = () => fn(s.value); return s;
   }
   function field(parent, label, value, write, hint = '', opts = null) {
     const area = el('textarea'), head = row(el('span',label));
-    area.rows = 1; area.value = value ?? ''; area.placeholder = hint;
-    area.setAttribute('aria-label',label);
+    area.rows = 1; area.value = value ?? ''; area.placeholder = uiText(hint);
+    area.setAttribute('aria-label',uiText(label));
     let started = false;
     const fit = () => { area.style.height = 'auto'; area.style.height = Math.min(120,Math.max(34,area.scrollHeight+2))+'px'; };
     // Click-to-insert path: same undo grouping as typing, but the DOM stays alive
@@ -836,8 +893,8 @@ app.registerExtension({name:'moss.structured.safe',
     const head = row(el('span',cfg.label));
     const sel = el('select'), input = el('input');
     sel.setAttribute('aria-label',cfg.label);
-    input.type = 'text'; input.hidden = true; input.placeholder = 'Enter an English tag';
-    input.setAttribute('aria-label',cfg.label + ' (custom)');
+    input.type = 'text'; input.hidden = true; input.placeholder = uiText('Enter an English tag');
+    input.setAttribute('aria-label',uiText(cfg.label + ' (custom)'));
     const presets = Array.isArray(cfg.presets) ? cfg.presets : [];
     const cur = cfg.value == null ? '' : String(cfg.value);
     const add = (v, t) => { const o = el('option', t); o.value = v; sel.append(o); };

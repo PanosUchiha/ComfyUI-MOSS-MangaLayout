@@ -1184,12 +1184,15 @@ function setup(node, opts = {}) {
     } catch (_) {}
   };
 
-  // Chinese-friendly widget labels on the node itself
-  if (zh) {
-    const rename = { characters: "角色标签", scene: "共用场景", script: "分镜脚本(可选)", layout_preset: "版式预设",
-      width: "页宽", height: "页高", characters: "角色标签", style_meta: "画风标签（留空=角色自带画风）", page_story: "整体风景（整页统一背景）", page_caption: "整体风景（整页统一背景）", layout_json: "布局JSON" };
-    for (const w of node.widgets || []) if (rename[w.name]) w.label = rename[w.name];
-  }
+  // Keep the native widget labels in sync with the selected language after toggling.
+  const widgetLabels = zh
+    ? { characters: "角色标签", scene: "共用场景", script: "分镜脚本（可选）", layout_preset: "版式预设",
+        width: "页宽", height: "页高", style_meta: "画风标签（留空=角色自带画风）",
+        page_story: "整体风景（整页统一背景）", page_caption: "整体风景（整页统一背景）", layout_json: "布局 JSON" }
+    : { characters: "characters", scene: "scene", script: "script (optional)", layout_preset: "Layout preset",
+        width: "Page width", height: "Page height", style_meta: "Style tags (optional)",
+        page_story: "Page-wide story", page_caption: "Page-wide background", layout_json: "Layout JSON" };
+  for (const w of node.widgets || []) if (widgetLabels[w.name]) w.label = widgetLabels[w.name];
 
   const ADV_WIDGETS = ["layout_json"];
   const setWidgetHidden = (w, hidden) => {

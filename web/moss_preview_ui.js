@@ -29,14 +29,15 @@ async function copyText(text) {
   } catch (_) { return false; }
 }
 
-function statsLine(stats) {
+function statsLine(stats, language = "en") {
   if (!stats || typeof stats !== "object") return "";
+  const zh = language === "zh";
   const parts = [];
-  if (stats.panels != null) parts.push(`Panels: ${stats.panels}`);
-  if (stats.texts != null) parts.push(`Text boxes: ${stats.texts}`);
-  if (stats.chars != null) parts.push(`Prompt: ${stats.chars} characters`);
-  if (stats.approx_tokens != null) parts.push(`Approx. ${stats.approx_tokens} tokens`);
-  if (stats.layout_chars != null && stats.layout_chars !== stats.chars) parts.push(`Layout prompt: ${stats.layout_chars} characters`);
+  if (stats.panels != null) parts.push(`${zh ? "分格" : "Panels"}: ${stats.panels}`);
+  if (stats.texts != null) parts.push(`${zh ? "文字框" : "Text boxes"}: ${stats.texts}`);
+  if (stats.chars != null) parts.push(`${zh ? "提示词" : "Prompt"}: ${stats.chars} ${zh ? "字符" : "characters"}`);
+  if (stats.approx_tokens != null) parts.push(`${zh ? "约" : "Approx."} ${stats.approx_tokens} ${zh ? "tokens" : "tokens"}`);
+  if (stats.layout_chars != null && stats.layout_chars !== stats.chars) parts.push(`${zh ? "布局提示词" : "Layout prompt"}: ${stats.layout_chars} ${zh ? "字符" : "characters"}`);
   return parts.join(" · ");
 }
 
@@ -58,6 +59,8 @@ function openPreview(opts = {}) {
   const warnings = Array.isArray(opts.warnings) ? opts.warnings : [];
   const error = opts.error || null;
   const stats = opts.stats || null;
+  const zh = opts.language === "zh";
+  const tr = (en, cn) => zh ? cn : en;
 
   const overlay = document.createElement("div");
   overlay.id = MODAL_ID;
@@ -72,7 +75,7 @@ function openPreview(opts = {}) {
   h.textContent = title;
   h.style.cssText = "font-weight:bold;color:#ffe08a;flex:1 1 auto;font-size:14px";
   const x = makeButton("×");
-  x.title = "Close (Esc)";
+  x.title = tr("Close (Esc)", "关闭（Esc）");
   x.style.padding = "0 8px";
   x.onclick = closeModal;
   head.append(h, x);
@@ -80,7 +83,7 @@ function openPreview(opts = {}) {
   // stats
   const body = document.createElement("div");
   body.style.cssText = "padding:10px 14px 4px;overflow:auto;flex:1 1 auto;display:flex;flex-direction:column;gap:8px;min-height:0";
-  const st = statsLine(stats);
+  const st = statsLine(stats, opts.language);
   if (st) {
     const s = document.createElement("div");
     s.textContent = st;
@@ -108,7 +111,7 @@ function openPreview(opts = {}) {
     body.append(box);
   } else if (!error) {
     const ok = document.createElement("div");
-    ok.textContent = "✓ No layout warnings (out of bounds, overlaps, or excessive length)."
+    ok.textContent = tr("✓ No layout warnings (out of bounds, overlaps, or excessive length).", "✓ 没有分镜警告（越界、重叠或内容过长）。")
     ok.style.cssText = "color:#9fe0a7;font-size:12px";
     body.append(ok);
   }
@@ -149,30 +152,30 @@ function openPreview(opts = {}) {
   const foot = document.createElement("div");
   foot.style.cssText = "display:flex;gap:8px;align-items:center;padding:8px 14px;border-top:1px solid #3a3a48;background:#25252f;flex-wrap:wrap";
   const hint = document.createElement("div");
-  hint.textContent = "This is a read-only prompt preview. Return to the node to make changes.";
+  hint.textContent = tr("This is a read-only prompt preview. Return to the node to make changes.", "这是只读提示词预览。返回节点进行修改。");
   hint.style.cssText = "flex:1 1 auto;color:#9a9aa8;font-size:11px";
   foot.append(hint);
   if (tabs.length) {
-    const cp = makeButton("Copy current prompt");
+    const cp = makeButton(tr("Copy current prompt", "复制当前提示词"));
     cp.onclick = async () => {
       const okc = await copyText(tabs[current]?.text || "");
-      cp.textContent = okc ? "Copied ✓" : "Copy failed";
-      setTimeout(() => { cp.textContent = "Copy current prompt"; }, 1400);
+      cp.textContent = okc ? tr("Copied ✓", "已复制 ✓") : tr("Copy failed", "复制失败");
+      setTimeout(() => { cp.textContent = tr("Copy current prompt", "复制当前提示词"); }, 1400);
     };
     foot.append(cp);
   }
-  const dg = makeButton("Copy diagnostics");
-  dg.title = "Copy statistics and warnings (not the full prompt) for troubleshooting.";
+  const dg = makeButton(tr("Copy diagnostics", "复制诊断信息"));
+  dg.title = tr("Copy statistics and warnings (not the full prompt) for troubleshooting.", "复制统计信息和警告（不含完整提示词）以便排查问题。");
   dg.onclick = async () => {
-    const lines = [title, statsLine(stats) || "(no statistics)"];
-    if (error) lines.push("Error: " + error);
-    for (const w of warnings) lines.push((w.level === "info" ? "[Info] " : "[Warning] ") + String(w.message || ""));
+    const lines = [title, statsLine(stats, opts.language) || tr("(no statistics)", "（无统计数据）")];
+    if (error) lines.push(tr("Error: ", "错误：") + error);
+    for (const w of warnings) lines.push((w.level === "info" ? tr("[Info] ", "[信息] ") : tr("[Warning] ", "[警告] ")) + String(w.message || ""));
     const okc = await copyText(lines.join("\n"));
-    dg.textContent = okc ? "Diagnostics copied ✓" : "Copy failed";
-    setTimeout(() => { dg.textContent = "Copy diagnostics"; }, 1400);
+    dg.textContent = okc ? tr("Diagnostics copied ✓", "诊断信息已复制 ✓") : tr("Copy failed", "复制失败");
+    setTimeout(() => { dg.textContent = tr("Copy diagnostics", "复制诊断信息"); }, 1400);
   };
   foot.append(dg);
-  const cls = makeButton("Close");
+  const cls = makeButton(tr("Close", "关闭"));
   cls.onclick = closeModal;
   foot.append(cls);
 

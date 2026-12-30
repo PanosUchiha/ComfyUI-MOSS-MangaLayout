@@ -4,10 +4,17 @@ const NODE_LAYOUT = "MOSSMangaLayoutEditor";
 const NODE_ZH = "MOSSMangaChineseScript";
 const BUILD_ID = "v1.5.0"; // visible marker — if missing in UI, browser not on this file
 
-/** The layout editor and archived Chinese-script node share the English interface. */
-function shouldUseChineseUi(_nodeName) {
-  // Both node interfaces are English. The legacy Chinese script parser remains supported.
-  return false;
+const UI_LANGUAGE_KEY = "moss_manga_ui_language";
+const UI_LANGUAGE_EVENT = "moss-manga-ui-language-change";
+function currentUiLanguage(node) {
+  const saved = node?.properties?.moss_ui_language;
+  if (saved === "zh" || saved === "en") return saved;
+  try { return window.localStorage.getItem(UI_LANGUAGE_KEY) === "zh" ? "zh" : "en"; }
+  catch (_) { return "en"; }
+}
+/** Both the layout editor and legacy script node can display either language. */
+function shouldUseChineseUi(_nodeName, node) {
+  return currentUiLanguage(node) === "zh";
 }
 
 const PANEL_SELECTED_EVENT = "moss-manga-panel-selected";
@@ -24,7 +31,7 @@ function emitPanelSelected(panelNo, source, origin) {
 }
 
 const PRESET_NAMES_ZH = ["开门五格", "四格均分", "四格竖排", "三行五格", "六格", "大图+两小格"];
-const PRESET_NAMES_EN = ["4-koma vertical", "2x2", "3-row 5-panel", "6-panel", "splash + 2 insets"];
+const PRESET_NAMES_EN = ["5-panel opening prayer", "4-panel grid", "4-panel vertical", "3-row 5-panel", "6-panel", "splash + 2 insets"];
 const SCRIPT_PLACEHOLDER_ZH = "第1格：沿街散步\n旁白：午后散步\n台词：真安静啊\n说话人：actor1\n第2格：在树旁停住\n";
 
 
@@ -574,8 +581,8 @@ function presetRects(name, W, H, g) {
       y += h + g;
     });
   };
-  if (name === "4-koma vertical" || name === "四格竖排") rows([.25, .25, .25, .25], [1, 1, 1, 1]);
-  else if (name === "2x2" || name === "四格均分") rows([.5, .5], [2, 2]);
+  if (name === "4-koma vertical" || name === "4-panel vertical" || name === "四格竖排") rows([.25, .25, .25, .25], [1, 1, 1, 1]);
+  else if (name === "2x2" || name === "4-panel grid" || name === "四格均分") rows([.5, .5], [2, 2]);
   else if (name === "3-row 5-panel" || name === "三行五格") rows([.29, .32, .39], [1, 2, 2]);
   else if (name === "6-panel" || name === "六格") rows([1 / 3, 1 / 3, 1 / 3], [2, 2, 2]);
   else if (name === "splash + 2 insets" || name === "大图+两小格") {
@@ -583,7 +590,7 @@ function presetRects(name, W, H, g) {
     const iw = Math.round(W * 0.38), ih = Math.round(H * 0.22);
     R.push({ x: W - g * 3 - iw, y: g * 3, w: iw, h: ih });
     R.push({ x: g * 3, y: H - g * 3 - ih, w: iw, h: ih });
-  } else if (name === "开门五格") {
+  } else if (name === "开门五格" || name === "5-panel opening prayer") {
     // matches chinese_script PRESET 5格_开门祈祷 at 896x1280
     const sx = W / 896, sy = H / 1280;
     [[20, 20, 856, 380], [20, 420, 420, 420], [456, 420, 420, 420], [20, 860, 560, 400], [600, 860, 276, 400]]
@@ -806,6 +813,7 @@ function deleteBubbleById(panel, targetId, selectedId) {
 
 function setup(node, opts = {}) {
   const zh = !!opts.zh;
+  node._mossLayoutLang = zh;
   const isCnScriptNode = node.comfyClass === NODE_ZH || node.type === NODE_ZH;
   const jw = node.widgets?.find(w => w.name === "layout_json");
   if (!jw) return;
@@ -887,7 +895,7 @@ function setup(node, opts = {}) {
     const ui = window.MOSS_PREVIEW_UI;
     const title = zh ? "布局检查 / 提示词预览" : "Layout checks / prompt preview";
     const fail = (msg) => {
-      if (ui) ui.open({ title, tabs: [], warnings: [], error: msg });
+      if (ui) ui.open({ title, language: zh ? "zh" : "en", tabs: [], warnings: [], error: msg });
       else alert(msg);
     };
     if (!L && !load()) { fail(zh ? "layout_json 无效，无法预览。" : "layout_json is invalid; cannot preview."); return; }
@@ -905,7 +913,7 @@ function setup(node, opts = {}) {
       if (!data) throw new Error("HTTP " + r.status);
       if (!ui) { alert(data.success ? data.prompt : (data.error || "Preview failed")); return; }
       const tabs = data.success ? [{ label: zh ? "布局提示词" : "Layout prompt", text: data.prompt || "" }] : [];
-      ui.open({ title, tabs, stats: data.stats || null, warnings: data.warnings || [], error: data.success ? null : (data.error || "Preview failed") });
+      ui.open({ title, language: zh ? "zh" : "en", tabs, stats: data.stats || null, warnings: data.warnings || [], error: data.success ? null : (data.error || "Preview failed") });
     } catch (e) {
       fail((zh ? "无法连接预览接口：" : "Preview endpoint unavailable: ") + e.message + (zh ? "（后端可能尚未重启/加载新路由）" : " (backend may need a restart to load new routes)"));
     }
@@ -975,6 +983,23 @@ function setup(node, opts = {}) {
   const mk = (tag, props = {}, style = "") => { const e = document.createElement(tag); Object.assign(e, props); e.style.cssText = "background:#222;color:#ddd;border:1px solid #555;border-radius:3px;padding:1px 4px;font-size:12px;" + style; return e; };
   const presetNames = zh ? PRESET_NAMES_ZH : PRESET_NAMES_EN;
   const presetSel = mk("select"); presetNames.forEach(n => presetSel.add(new Option(n, n)));
+  const languageSel = mk("select", { title: zh ? "界面语言 / Interface language" : "Interface language" });
+  languageSel.add(new Option("English", "en"));
+  languageSel.add(new Option("中文", "zh"));
+  languageSel.value = zh ? "zh" : "en";
+  languageSel.onchange = () => {
+    const language = languageSel.value === "zh" ? "zh" : "en";
+    if ((language === "zh") === zh) return;
+    node.properties = node.properties || {};
+    node.properties.moss_ui_language = language;
+    try { window.localStorage.setItem(UI_LANGUAGE_KEY, language); } catch (_) {}
+    try {
+      window.dispatchEvent(new CustomEvent(UI_LANGUAGE_EVENT, { detail: { language, source: node } }));
+    } catch (_) {}
+    node._mossLayoutTeardown?.();
+    setup(node, { zh: language === "zh" });
+    app.graph?.setDirtyCanvas(true, true);
+  };
   const bPreset = mk("button", { textContent: T.apply });
   const bAdd = mk("button", { textContent: T.addP });
   const bInset = mk("button", {textContent:zh?"+ 添加异形格":"+ Add inset"});
@@ -999,7 +1024,7 @@ function setup(node, opts = {}) {
   const bUndo = mk("button", { textContent: T.undo, title: T.undoHint });
   const bRedo = mk("button", { textContent: T.redo, title: T.undoHint });
   refreshHistBtns = () => { bUndo.disabled = !hist.canUndo(); bRedo.disabled = !hist.canRedo(); };
-  bar.append(buildBanner, presetSel, bPreset, bAdd, bDel, bText, bUndo, bRedo, lab(T.snap), snapCb, lab(T.grid), gridIn, lab(T.gutter), gutIn);
+  bar.append(buildBanner, languageSel, presetSel, bPreset, bAdd, bDel, bText, bUndo, bRedo, lab(T.snap), snapCb, lab(T.grid), gridIn, lab(T.gutter), gutIn);
   if (!isCnScriptNode) {
     bar.insertBefore(bInset,bDel); bar.append(layerPick);
     layerPick.onchange=()=>{ setSel(Number(layerPick.value)); selectedBubbleId=null; selT=-1; renderForm(); draw(); };
@@ -1907,7 +1932,7 @@ function setup(node, opts = {}) {
   setTimeout(() => { ensureSize(); applyVueNodeMinWidth(); fit(); draw(); }, 300);
 
   const onResize = node.onResize;
-  node.onResize = function (size) {
+  const resizeHandler = function (size) {
     const out = onResize?.apply(this, arguments);
     if (size && size[0] < MIN_W) {
       this.setSize([MIN_W, Math.max(size[1] || MIN_H, MIN_H)]);
@@ -1916,6 +1941,7 @@ function setup(node, opts = {}) {
     if (!drag) { fit(); draw(); }
     return out;
   };
+  node.onResize = resizeHandler;
 
   let lastWH = "";
   let lastDomW = -1;
@@ -1964,12 +1990,37 @@ function setup(node, opts = {}) {
   };
   refreshHistBtns();
 
-  const onRemoved = node.onRemoved; node.onRemoved = function () {
+  const languageBus = (typeof window !== "undefined" ? window : globalThis);
+  const onLanguageChange = (event) => {
+    if (event?.detail?.source === node) return;
+    const nextZh = event?.detail?.language === "zh";
+    if (nextZh === zh) return;
+    node.properties = node.properties || {};
+    node.properties.moss_ui_language = nextZh ? "zh" : "en";
+    node._mossLayoutTeardown?.();
+    setup(node, { zh: nextZh });
+  };
+  languageBus.addEventListener(UI_LANGUAGE_EVENT, onLanguageChange);
+
+  const onRemoved = node.onRemoved;
+  const teardown = () => {
     clearInterval(iv);
-    serial++;ref?.close();ref=null;dialog.remove();
+    serial++; ref?.close(); ref = null; dialog.remove();
     cleanupListeners();
+    languageBus.removeEventListener(UI_LANGUAGE_EVENT, onLanguageChange);
+    if (node.onResize === resizeHandler) node.onResize = onResize;
+    if (node.onRemoved === removedHandler) node.onRemoved = onRemoved;
+    const widgetIndex = node.widgets?.indexOf(dw) ?? -1;
+    if (widgetIndex >= 0) node.widgets.splice(widgetIndex, 1);
+    root.remove();
+    if (node._mossLayoutTeardown === teardown) delete node._mossLayoutTeardown;
+  };
+  const removedHandler = function () {
+    teardown();
     return onRemoved?.apply(this, arguments);
   };
+  node._mossLayoutTeardown = teardown;
+  node.onRemoved = removedHandler;
 }
 
 app.registerExtension({
@@ -2003,6 +2054,13 @@ app.registerExtension({
         }
       } catch (e) { console.warn("[MOSS layout] preset label migration", e); }
       try { clearLegacyLayoutCaption(this); } catch (_) {}
+      queueMicrotask(() => {
+        const requestedZh = shouldUseChineseUi(nodeData.name, this);
+        if (this._mossLayoutLang !== requestedZh) {
+          this._mossLayoutTeardown?.();
+          setup(this, { zh: requestedZh });
+        }
+      });
       return r;
     };
 
@@ -2027,9 +2085,10 @@ app.registerExtension({
     nodeType.prototype.onNodeCreated = function () {
       const r = onCreated?.apply(this, arguments);
       try {
-        setup(this, { zh });
-        const minW = zh ? 640 : 560;
-        const minH = zh ? 780 : 700;
+        const initialZh = shouldUseChineseUi(nodeData.name, this);
+        setup(this, { zh: initialZh });
+        const minW = initialZh ? 640 : 560;
+        const minH = initialZh ? 780 : 700;
         this.setSize([Math.max(this.size?.[0] || 0, minW), Math.max(this.size?.[1] || 0, minH)]);
         // Second pass after ComfyUI finishes measuring widgets
         requestAnimationFrame(() => {

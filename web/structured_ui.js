@@ -1077,7 +1077,7 @@ app.registerExtension({name:'moss.structured.safe',
     for(const [key,label] of activities){
       const reset=button('Restore default',()=>change(()=>{
         delete edit()[key]; pruneEmptyPanelActor(state,id,actor.id);
-      },'Restore default '+label);
+      }),'Restore default '+label);
       reset.className='mr-reset';
       const status=el('small');
       const sync=()=>{
